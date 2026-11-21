@@ -2,12 +2,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod icon;
+mod model;
+mod platform;
 mod route;
 mod theme;
+mod view;
+mod widget;
 
 use astra_core::config::WindowConfig;
 use astra_core::{Config, Paths};
 use iced::{Size, window};
+use model::Model;
 
 fn main() -> iced::Result {
     use_dx12();
@@ -27,8 +33,15 @@ fn main() -> iced::Result {
         ..Default::default()
     };
 
+    // Design preview of not-yet-built states with labelled sample data:
+    // ASTRA_PREVIEW=<signed|loading|error|real>[@<page>], e.g. "signed@profile".
+    let preview = std::env::var("ASTRA_PREVIEW").unwrap_or_default();
+    let (state, page) = preview.split_once('@').unwrap_or((&preview, ""));
+    let model = Model::preview(state).unwrap_or_default();
+    let route = route::Route::from_label(page).unwrap_or_default();
+
     iced::application(
-        move || app::App::new(config.clone(), paths.clone()),
+        move || app::App::new(config.clone(), paths.clone(), model.clone(), route),
         app::App::update,
         app::App::view,
     )
@@ -36,6 +49,7 @@ fn main() -> iced::Result {
     .window(window)
     .exit_on_close_request(false)
     .font(theme::FONT_BYTES)
+    .font(theme::PIXEL_FONT_BYTES)
     .default_font(theme::FONT)
     .theme(app::App::theme)
     .subscription(app::App::subscription)

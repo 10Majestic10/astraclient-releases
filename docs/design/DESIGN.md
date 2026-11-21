@@ -1,6 +1,6 @@
 # Astra Client – Designrichtung „Immersive Stage“
 
-Status: **Entwurf zur Freigabe.** Mockup: [`mockup.html`](mockup.html) (im Browser öffnen, Zustände oben umschaltbar).
+Status: **umgesetzt** (Navigation v2 ab Version 0.3.2). Mockup: [`mockup.html`](mockup.html) – zeigt noch die Seitenaufteilung vor Navigation v2 (Instanzen oben, kein Start-Eintrag); maßgeblich ist Abschnitt 5.
 Quelle der Wahrheit im Code bleibt `crates/astra-app/src/theme.rs`; dieses Dokument beschreibt, was dort hinein muss.
 
 ---
@@ -48,28 +48,52 @@ Nicht übernommen: Rot, Name/Version/News, Server-Werbebanner, Icon-only-Sidebar
 
 ## 5. Layout (1280 × 800, min. 1040 × 640)
 
+### Navigation v2 (Version 0.3.2) – Seiten und wem was gehört
+
+| Seite | Inhalt | gehört nur hierher |
+|---|---|---|
+| **Start** (Home, Standard) | Skin + Nametag, **Spielen** für die gewählte Instanz, News rechts | News |
+| **Profile** (in Entwicklung) | Seitenkopf + Karte „Instanzen“: Liste, Auswahl, **Neue Instanz erstellen** | Instanzen, Instanz-Erstellen, Instanz-Auswahl |
+| Mods · Skins · Capes · Einstellungen | „In Entwicklung“-Zustand | – |
+
+Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewählte Instanz nur an; ohne Instanz führt die Hauptaktion „Zu den Instanzen“ nach Profile (kein Erstellen auf Start). Ein Test (`each_feature_has_exactly_one_home`) sichert diese Zuordnung ab.
+
+**Start:**
 ```
 ┌──────────┬────────────────────────────────────────────────────────────┐
-│ ✦ Astra  │ [▣ Survival][▣ Modded][+]          [⟳ 42 %]  [◉ Name ▾]   │ 64
+│ ✦ Astra  │                                   [⟳ 42 %]  [◉ Name ▾]     │ 64
 │   Client ├─────────────────────────────────────────┬──────────────────┤
-│          │                                         │ Neuigkeiten      │
-│ ◧ Profile│              ┌ Spielername ┐            │ ┌──────────────┐ │
-│ ⧉ Mods   │                 ▆▆▆▆                     │ │  Bild 16:9   │ │
-│ ☺ Skins  │                 ████  (3D-Skin)          │ │ Titel        │ │
-│ ⚑ Capes  │                 █  █                     │ └──────────────┘ │
-│          │              ░░░░░░░░ Schatten           │ ▣ Titel · Datum  │
-│          │          [   ▶  Spielen   ] [⋯]          │ ▣ Titel · Datum  │
-│ ─────    │            Survival · Fabric 1.21.4      │                  │
-│ ✓ 0.1.0  │                                         │                  │
+│ ⌂ Start  │              ┌ Spielername ┐            │ Neuigkeiten      │
+│ ◧ Profile│                 ▆▆▆▆                     │ ┌──────────────┐ │
+│ ⧉ Mods   │                 ████  (3D-Skin)          │ │  Bild 16:9   │ │
+│ ☺ Skins  │                 █  █                     │ │ Titel        │ │
+│ ⚑ Capes  │              ░░░░░░░░ Schatten           │ └──────────────┘ │
+│          │            [   ▶  Spielen   ]            │ ▣ Titel · Datum  │
+│ ─────    │            Survival · Fabric 1.21.4      │ ▣ Titel · Datum  │
+│ ✓ 0.3.2  │                                         │                  │
 │ ⚙ Einst. │                                         │                  │
 └──────────┴─────────────────────────────────────────┴──────────────────┘
   240                       flexibel                         360
 ```
 
-- **Sidebar 240** – solide Fläche, Logo-Zeile auf Topbar-Höhe, Navigation (40 px Zeilen, Icon 18 + Label), unten Update-Status (echte Version, Phase 6) und Einstellungen.
-- **Topbar 64** – transparent über der Bühne. Links Instanz-Pillen (Thumbnail 24 px + Name, aktiv = Glasfläche), „+“ mit Tooltip. Rechts: Aktivitäts-Pille (nur sichtbar bei Downloads), Account-Chip (Kopf-Avatar 28 px, Name, Status-Punkt, Menü).
-- **Bühne** – Hintergrundbild (vorgerendert: weiches Licht hinter dem Skin + sehr spärlicher Sternenstaub, statisch, ~150 KB WebP). Skin bei ~45 % Höhe, Nametag in Pixel-Schrift auf dunkler Plakette, elliptischer Bodenschatten. Darunter **Spielen** (52 px hoch) + Optionen-Icon-Button, darunter Instanz-Zeile.
-- **News 360** – Glas-Panel, Kopf „Neuigkeiten“ + „vor 5 Min. aktualisiert“. Eine Feature-Karte (Bild 16:9, Tag, Titel, 2 Zeilen Auszug, Datum), danach kompakte Karten (Thumbnail 64 + Titel + Datum). Dünne Scrollbar.
+**Profile:**
+```
+┌──────────┬────────────────────────────────────────────────────────────┐
+│          │                                             [◉ Name ▾]     │
+│ ◧ Profile│     Profile  [In Entwicklung]                               │
+│          │     Dein Konto, deine Instanzen …                           │
+│          │     ┌ Instanzen · 2 Instanzen    [ + Neue Instanz erstellen ]┐
+│          │     │ ▣ Survival  Fabric 1.21.4                  Ausgewählt │ │
+│          │     │ ▣ Modded    NeoForge 1.21.1                          │ │
+│          │     └───────────────────────────────────────────────────────┘
+└──────────┴────────────────────────────────────────────────────────────┘
+```
+
+- **Sidebar 240** – solide Fläche, Logo-Zeile auf Topbar-Höhe, Navigation (40 px Zeilen, Icon 18 + Label) in der Reihenfolge Start · Profile · Mods · Skins · Capes, unten Version (Vorabversion) und Einstellungen.
+- **Topbar 64** – transparent über der Bühne, rechtsbündig: Aktivitäts-Pille (nur bei Downloads), Account-Chip (Avatar, Name, Status, Menü). Keine Instanzen.
+- **Bühne (Start)** – generierter Hintergrund (weiches Licht + Sternenstaub). Skin bei ~45 % Höhe, Nametag in Pixel-Schrift, Bodenschatten. Darunter **Spielen** (52 px), darunter die gewählte Instanz.
+- **News 360 (nur Start)** – Glas-Panel, Kopf „Neuigkeiten“. Eine Feature-Karte, danach kompakte Karten. Dünne Scrollbar.
+- **Profile** – Inhaltsseite (oben ausgerichtet, max. 760 px): Seitenkopf mit Tag „In Entwicklung“, Glas-Karte „Instanzen“ mit der einzigen Hauptaktion „Neue Instanz erstellen“ (beim Laden deaktiviert).
 
 ## 6. Tokens
 
@@ -151,8 +175,8 @@ Bewusst **nicht**: Glow-Rahmen, Partikel, animierter Hintergrund, Server-Banner,
 | Bereich | Leer | Lädt | Fehler |
 |---|---|---|---|
 | Account | „Mit Microsoft anmelden“-Pille | Avatar-/Name-Skeleton | Pille mit Warn-Icon „Sitzung abgelaufen – erneut anmelden“ |
-| Instanzen | Pille „Erste Instanz erstellen“ | Pillen-Skeletons | Toast + Pille bleibt bedienbar |
-| Bühne | Steve, Nametag ausgeblendet, Button „Anmelden, um zu spielen“ | Skin-Silhouette + dezenter Shimmer | Steve + kleiner Hinweis unter dem Button |
+| Instanzen (Profile) | Karte „Noch keine Instanzen“, Aktion in der Kartenkopfzeile | Zeilen-Skeletons, Erstellen deaktiviert | Toast, Liste bleibt bedienbar |
+| Bühne (Start) | Steve, Nametag ausgeblendet, Button „Anmelden, um zu spielen“; angemeldet ohne Instanz: „Zu den Instanzen“ | Skin-Silhouette + dezenter Shimmer | Steve + kleiner Hinweis unter dem Button |
 | News | „Noch keine Neuigkeiten“ (Icon, Satz) | 1 Feature- + 3 Kompakt-Skeletons | „News konnten nicht geladen werden“ + „Erneut versuchen“, zuletzt gecachte News bleiben sichtbar |
 | Spielen | – | Button zeigt Fortschritt „Wird vorbereitet … 42 %“ | Inline-Fehler unter dem Button mit Ursache + Lösung; ist die Lösung „neu anmelden“, **wird der Button selbst zu „Erneut anmelden“** (eine Hauptaktion) |
 
@@ -193,6 +217,9 @@ Regel (Ponytail): Ein Bereich bekommt eigenen State/Message erst, wenn er eigene
 | Backdrop-Blur | ❌ | Glas über weichem, statischem Bild |
 | Radialer Verlauf | ❌ | im Hintergrundbild gebacken |
 | Buchstabenabstand / OpenType | ❌ | keine Versal-Labels, keine Tabellenziffern nötig |
+
+### Erkenntnis aus der Umsetzung: lineare Farbmischung
+iced/wgpu mischt Transparenz im **linearen** Farbraum, Browser in sRGB. CSS-Alphawerte für Overlays sehen in iced deutlich heller aus (6 % Weiß ≈ `#5E5E66` statt `#36303F`). In `theme.rs` stehen deshalb umgerechnete Werte (weiß: `linear(a)`, schwarz: `1 − (1 − a)^2,4`); ein Test vergleicht GPU- und CSS-Ergebnis. Neue Overlay-Farben immer so umrechnen.
 
 ## 12. Kosten/Nutzen (Ponytail)
 

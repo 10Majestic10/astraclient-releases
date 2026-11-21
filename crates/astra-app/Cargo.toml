@@ -12,8 +12,15 @@ path = "src/main.rs"
 
 [dependencies]
 astra-core.workspace = true
-iced.workspace = true
+# svg: icons + logo · canvas: figure placeholder, news art, progress ring · image-without-codecs: generated stage background
+iced = { workspace = true, features = ["svg", "canvas", "image-without-codecs"] }
 tracing.workspace = true
+# Already in the tree via iced; used for the toast timer.
+tokio = { version = "1", features = ["time"] }
+
+[target.'cfg(windows)'.dependencies]
+# Same version winit already pulls in, so no extra copy.
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
 
 [lints]
 workspace = true

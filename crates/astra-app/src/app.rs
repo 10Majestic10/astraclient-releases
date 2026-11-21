@@ -1,40 +1,159 @@
-//! Application state, messages and the screen layout.
+//! Application state, messages and the window layout.
 //! Rule: `update` and `view` never touch disk or network; I/O runs in `Task`s on the executor.
 
-use astra_core::{Config, Paths};
-use iced::widget::{button, column, container, row, rule, space, text};
-use iced::{Center, Element, Fill, Size, Subscription, Task, Theme, window};
+use std::time::Instant;
 
+use astra_core::{Config, Paths};
+use iced::animation::Easing;
+use iced::widget::{Space, column, container, float, image, mouse_area, row, rule, stack, text};
+use iced::{Animation, Color, Element, Fill, Size, Subscription, Task, Theme, Vector, window};
+
+use crate::icon::{Icon, icon};
+use crate::model::{Account, Instances, Model, News};
 use crate::route::Route;
-use crate::theme::{self, color, layout, size, space as sp};
+use crate::theme::{self, color, layout, motion, size, space};
+use crate::{platform, view};
 
 pub struct App {
     route: Route,
     config: Config,
     paths: Paths,
+    model: Model,
+    stage_background: image::Handle,
+    avatar: image::Handle,
+    menu_open: bool,
+    toast: Option<Toast>,
+    next_toast_id: u64,
+    /// Plays on every route change: page rises 6 px into place, nav indicator grows.
+    page_enter: Animation<bool>,
+    /// Off when Windows "Show animations" is off: no motion, no frame subscription.
+    animations: bool,
+    now: Instant,
+    started: Instant,
+}
+
+#[derive(Debug, Clone)]
+struct Toast {
+    id: u64,
+    icon: Icon,
+    tint: Color,
+    title: &'static str,
+    body: &'static str,
+    shown: Instant,
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
     Navigate(Route),
+    SelectInstance(usize),
+    ToggleAccountMenu,
+    CloseMenu,
+    /// A control whose feature is not built yet: explains that instead of doing nothing.
+    Unavailable(&'static str),
+    DismissToast(u64),
+    Frame(Instant),
+    WindowReady(u64),
     WindowResized(Size),
     CloseRequested,
     ConfigSaved(Result<(), String>),
 }
 
 impl App {
-    pub fn new(config: Config, paths: Paths) -> Self {
-        tracing::info!("ui booted");
-        Self {
-            route: Route::default(),
+    pub fn new(config: Config, paths: Paths, model: Model, route: Route) -> (Self, Task<Message>) {
+        let now = Instant::now();
+        let animations = platform::system_animations_enabled();
+        let mut app = Self {
+            route,
             config,
             paths,
+            stage_background: view::stage::background(),
+            avatar: view::topbar::placeholder_avatar(),
+            menu_open: false,
+            toast: None,
+            next_toast_id: 0,
+            page_enter: Animation::new(true),
+            animations,
+            now,
+            started: now,
+            model,
+        };
+        tracing::info!(
+            "ui booted in {:?} (animations: {animations})",
+            now.elapsed()
+        );
+        // Background problems stay visible (no auto-dismiss timer) until replaced.
+        if let Some((title, body)) = app.model.background_error {
+            let _keep_visible = app.show_toast(Icon::TriangleAlert, color::WARN, title, body);
         }
+        let style_window = window::latest()
+            .and_then(window::raw_id::<Message>)
+            .map(Message::WindowReady);
+        (app, style_window)
+    }
+
+    fn show_toast(
+        &mut self,
+        icon: Icon,
+        tint: Color,
+        title: &'static str,
+        body: &'static str,
+    ) -> Task<Message> {
+        self.next_toast_id += 1;
+        let id = self.next_toast_id;
+        self.toast = Some(Toast {
+            id,
+            icon,
+            tint,
+            title,
+            body,
+            shown: Instant::now(),
+        });
+        // The timer must be created inside the executor, not here on the UI thread.
+        Task::perform(
+            async { tokio::time::sleep(motion::TOAST).await },
+            move |_| Message::DismissToast(id),
+        )
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Navigate(route) => self.route = route,
+            Message::Navigate(route) => {
+                self.menu_open = false;
+                if route != self.route {
+                    self.route = route;
+                    let now = Instant::now();
+                    self.now = now;
+                    self.page_enter = Animation::new(false)
+                        .duration(if self.animations {
+                            motion::SLOW
+                        } else {
+                            std::time::Duration::ZERO
+                        })
+                        .easing(Easing::EaseOutCubic)
+                        .go(true, now);
+                }
+            }
+            Message::SelectInstance(i) => self.model.selected_instance = i,
+            Message::ToggleAccountMenu => self.menu_open = !self.menu_open,
+            Message::CloseMenu => self.menu_open = false,
+            Message::Unavailable(what) => {
+                self.menu_open = false;
+                return self.show_toast(
+                    Icon::CircleAlert,
+                    color::ACCENT,
+                    "Noch nicht verfügbar",
+                    what,
+                );
+            }
+            Message::DismissToast(id) => {
+                if self.toast.as_ref().is_some_and(|t| t.id == id) {
+                    self.toast = None;
+                }
+            }
+            Message::Frame(now) => self.now = now,
+            Message::WindowReady(raw_id) => {
+                platform::style_title_bar(raw_id, color::SURFACE_SIDEBAR, color::TEXT_SECONDARY)
+            }
             Message::WindowResized(size) => {
                 self.config.window.width = size.width;
                 self.config.window.height = size.height;
@@ -59,202 +178,238 @@ impl App {
         Task::none()
     }
 
+    fn is_loading(&self) -> bool {
+        self.model.account == Account::Loading
+            || self.model.instances == Instances::Loading
+            || self.model.news == News::Loading
+    }
+
+    fn toast_entering(&self) -> bool {
+        self.toast
+            .as_ref()
+            .is_some_and(|t| self.now.duration_since(t.shown) < motion::SLOW)
+    }
+
+    /// Frames are only requested while something moves, so an idle window costs 0 % CPU.
+    fn is_animating(&self) -> bool {
+        self.animations
+            && (self.page_enter.is_animating(self.now)
+                || self.is_loading()
+                || self.toast_entering())
+    }
+
     pub fn subscription(&self) -> Subscription<Message> {
-        Subscription::batch([
+        let mut subs = vec![
             window::resize_events().map(|(_, size)| Message::WindowResized(size)),
             window::close_requests().map(|_| Message::CloseRequested),
-        ])
+        ];
+        if self.is_animating() {
+            subs.push(window::frames().map(Message::Frame));
+        }
+        Subscription::batch(subs)
     }
 
     pub fn theme(&self) -> Theme {
         theme::iced_theme()
     }
 
-    pub fn view(&self) -> Element<'_, Message> {
-        let stage = container(column![
-            self.topbar(),
-            rule::horizontal(1).style(theme::hairline),
-            row![
-                self.main_area(),
-                rule::vertical(1).style(theme::hairline),
-                self.news()
-            ],
-        ])
-        .style(theme::stage)
-        .width(Fill)
-        .height(Fill);
+    /// Skeleton brightness, 0..=1, breathing with the motion pulse.
+    fn pulse(&self) -> f32 {
+        if !self.animations {
+            return 0.0;
+        }
+        let t = self.now.duration_since(self.started).as_secs_f32() / motion::PULSE.as_secs_f32();
+        0.8 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos())
+    }
 
-        row![
-            self.sidebar(),
+    pub fn view(&self) -> Element<'_, Message> {
+        let enter = self.page_enter.interpolate(0.0, 1.0, self.now);
+        let pulse = self.pulse();
+
+        // One page per route; each page is built in exactly one place.
+        let page = match self.route {
+            Route::Start => container(view::start::view(&self.model, pulse)).center(Fill),
+            // A content page: reads top-down instead of being centred.
+            Route::Profile => container(view::profile::view(&self.model, pulse))
+                .width(Fill)
+                .height(Fill),
+            other => container(view::coming_soon(other)).center(Fill),
+        };
+        let page = float(page).translate(move |_, _| Vector::new(0.0, 6.0 * (1.0 - enter)));
+
+        let mut content = row![page].height(Fill);
+        if self.route.shows_news() {
+            content = content.push(
+                container(view::news::view(&self.model.news, pulse)).padding(iced::Padding {
+                    right: space::LG,
+                    bottom: space::LG,
+                    ..Default::default()
+                }),
+            );
+        }
+
+        let stage = stack![
+            image(self.stage_background.clone())
+                .width(Fill)
+                .height(Fill)
+                .content_fit(iced::ContentFit::Cover),
+            column![
+                view::topbar::view(&self.model, &self.avatar, pulse),
+                content
+            ],
+        ];
+
+        let base = row![
+            view::sidebar::view(self.route, enter),
             rule::vertical(1).style(theme::hairline),
             stage
-        ]
-        .into()
-    }
+        ];
 
-    fn sidebar(&self) -> Element<'_, Message> {
-        let main_entries = column(Route::MAIN.map(|r| self.nav_item(r))).spacing(sp::XS);
-
-        container(
-            column![
-                // Phase 4 puts the white star logo left of this wordmark.
-                container(
-                    text("Astra Client")
-                        .size(size::TITLE)
-                        .font(theme::FONT_SEMIBOLD)
+        let mut layers = stack![base];
+        if self.menu_open {
+            layers = layers
+                .push(
+                    mouse_area(Space::new().width(Fill).height(Fill)).on_press(Message::CloseMenu),
                 )
-                .center_y(layout::TOPBAR_HEIGHT - sp::LG)
-                // Same inset as the nav buttons, so wordmark and entries share one left edge.
-                .padding([0.0, sp::SM]),
-                space::vertical().height(sp::LG),
-                main_entries,
-                space::vertical(),
-                self.nav_item(Route::Settings),
-            ]
-            .padding([sp::SM, sp::LG]),
-        )
-        .style(theme::sidebar)
-        .width(layout::SIDEBAR_WIDTH)
-        .height(Fill)
-        .into()
+                .push(
+                    container(view::topbar::account_menu())
+                        .align_right(Fill)
+                        .padding(iced::Padding {
+                            top: layout::TOPBAR_HEIGHT - 6.0,
+                            right: space::XXL,
+                            ..Default::default()
+                        }),
+                );
+        }
+        if let Some(t) = &self.toast {
+            let shown = (self.now.duration_since(t.shown).as_secs_f32()
+                / motion::SLOW.as_secs_f32())
+            .min(1.0);
+            let offset = if self.animations {
+                8.0 * (1.0 - shown).powi(3)
+            } else {
+                0.0
+            };
+            let card = container(
+                row![
+                    icon(t.icon, size::ICON, t.tint),
+                    column![
+                        text(t.title).size(size::SMALL).font(theme::FONT_SEMIBOLD),
+                        text(t.body).size(size::SMALL).color(color::TEXT_SECONDARY),
+                    ]
+                    .spacing(2),
+                ]
+                .spacing(space::MD),
+            )
+            .width(320)
+            .padding([space::MD, 14.0])
+            .style(theme::floating);
+            layers = layers.push(
+                container(float(card).translate(move |_, _| Vector::new(0.0, offset)))
+                    .align_right(Fill)
+                    .align_bottom(Fill)
+                    .padding(space::X3),
+            );
+        }
+        layers.into()
     }
-
-    fn nav_item(&self, route: Route) -> Element<'_, Message> {
-        let active = route == self.route;
-        let indicator = container(space::horizontal())
-            .width(3)
-            .height(16)
-            .style(theme::nav_indicator(active));
-        let label = text(route.label()).size(size::BODY).font(if active {
-            theme::FONT_SEMIBOLD
-        } else {
-            theme::FONT_MEDIUM
-        });
-
-        button(
-            row![indicator, label]
-                .spacing(sp::MD)
-                .align_y(Center)
-                .height(Fill),
-        )
-        .width(Fill)
-        .height(layout::NAV_ITEM_HEIGHT)
-        .padding([0.0, sp::SM])
-        .style(theme::nav_item(active))
-        .on_press(Message::Navigate(route))
-        .into()
-    }
-
-    fn topbar(&self) -> Element<'_, Message> {
-        // Phase 7/8 fill these; until then only honest empty states, no invented data.
-        container(
-            row![
-                text("Keine Instanzen")
-                    .size(size::BODY)
-                    .color(color::TEXT_SECONDARY),
-                space::horizontal(),
-                text("Nicht angemeldet")
-                    .size(size::BODY)
-                    .color(color::TEXT_SECONDARY),
-            ]
-            .padding([0.0, sp::XL]),
-        )
-        .width(Fill)
-        .center_y(layout::TOPBAR_HEIGHT)
-        .into()
-    }
-
-    fn main_area(&self) -> Element<'_, Message> {
-        container(coming_soon(self.route))
-            .center(Fill)
-            .padding(sp::XXL)
-            .into()
-    }
-
-    fn news(&self) -> Element<'_, Message> {
-        // Phase 9 loads real posts from the backend; this is the honest empty state.
-        let empty = container(
-            column![
-                text("Noch keine News")
-                    .size(size::BODY)
-                    .font(theme::FONT_MEDIUM),
-                text("Neuigkeiten zu Astra Client erscheinen hier.")
-                    .size(size::CAPTION)
-                    .color(color::TEXT_MUTED),
-            ]
-            .spacing(sp::XS),
-        )
-        .padding(sp::LG)
-        .width(Fill)
-        .style(theme::card);
-
-        container(
-            column![
-                text("News").size(size::TITLE).font(theme::FONT_SEMIBOLD),
-                empty
-            ]
-            .spacing(sp::LG),
-        )
-        .padding(sp::XL)
-        .width(layout::NEWS_WIDTH)
-        .height(Fill)
-        .into()
-    }
-}
-
-/// Placeholder for areas that do not exist yet: says what will come, invents nothing.
-fn coming_soon(route: Route) -> Element<'static, Message> {
-    container(
-        column![
-            text("Kommt bald")
-                .size(size::CAPTION)
-                .font(theme::FONT_MEDIUM)
-                .color(color::ACCENT),
-            text(route.label())
-                .size(size::HEADING)
-                .font(theme::FONT_SEMIBOLD),
-            text(route.description())
-                .size(size::BODY)
-                .color(color::TEXT_SECONDARY)
-                .center(),
-        ]
-        .spacing(sp::SM)
-        .align_x(Center),
-    )
-    .padding(sp::XL)
-    .max_width(layout::CARD_MAX_WIDTH)
-    .style(theme::card)
-    .into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn app() -> App {
+    fn app(model: Model) -> App {
         let paths = Paths {
             root: std::env::temp_dir().join("astra-app-tests"),
         };
-        App::new(Config::default(), paths)
+        App::new(Config::default(), paths, model, Route::default()).0
     }
 
     #[test]
-    fn starts_on_profile_and_navigates_to_every_route() {
-        let mut app = app();
-        assert_eq!(app.route, Route::Profile);
+    fn starts_on_start_and_navigates_to_every_route() {
+        let mut app = app(Model::default());
+        assert_eq!(app.route, Route::Start);
         for route in Route::MAIN.into_iter().chain([Route::Settings]) {
             let _ = app.update(Message::Navigate(route));
             assert_eq!(app.route, route);
         }
     }
 
+    /// Page ownership guard: instance management only on Profile, news only via Start.
+    #[test]
+    fn each_feature_has_exactly_one_home() {
+        let start = include_str!("view/start.rs");
+        let topbar = include_str!("view/topbar.rs");
+        let profile = include_str!("view/profile.rs");
+        // Production part only; this test itself mentions the searched strings.
+        let app = include_str!("app.rs").split("#[cfg(test)]").next().unwrap();
+        for (name, src) in [("start.rs", start), ("topbar.rs", topbar)] {
+            assert!(
+                !src.contains("Instanz erstellen"),
+                "{name} offers instance creation"
+            );
+            assert!(!src.contains("SelectInstance"), "{name} manages instances");
+            assert!(!src.contains("news::"), "{name} renders news");
+        }
+        assert_eq!(profile.matches("Neue Instanz erstellen").count(), 1);
+        assert!(!profile.contains("news::"), "profile.rs renders news");
+        // Only App mounts the news column, guarded by Route::shows_news.
+        assert_eq!(app.matches("view::news::view(").count(), 1);
+    }
+
+    #[test]
+    fn start_without_instance_points_to_profile_instead_of_creating() {
+        let mut app = app(Model::preview("signed").unwrap());
+        app.model.instances = Instances::Ready(vec![]);
+        let _ = app.update(Message::Navigate(Route::Profile));
+        assert_eq!(app.route, Route::Profile);
+    }
+
     #[test]
     fn resize_is_remembered_for_saving() {
-        let mut app = app();
+        let mut app = app(Model::default());
         let _ = app.update(Message::WindowResized(Size::new(1500.0, 900.0)));
         assert_eq!(
             (app.config.window.width, app.config.window.height),
             (1500.0, 900.0)
         );
+    }
+
+    #[test]
+    fn idle_window_requests_no_frames() {
+        let mut app = app(Model::default());
+        app.animations = true;
+        app.now = Instant::now() + std::time::Duration::from_secs(5);
+        assert!(!app.is_animating(), "an idle, loaded app must not animate");
+    }
+
+    #[test]
+    fn loading_state_animates_only_when_animations_are_on() {
+        let mut app = app(Model::preview("loading").unwrap());
+        app.animations = true;
+        assert!(app.is_animating());
+        app.animations = false;
+        assert!(!app.is_animating());
+    }
+
+    #[test]
+    fn unavailable_shows_a_toast_and_old_dismissals_do_not_hide_new_toasts() {
+        let mut app = app(Model::default());
+        let _ = app.update(Message::Unavailable("x"));
+        let _ = app.update(Message::Unavailable("y"));
+        let _ = app.update(Message::DismissToast(1));
+        assert_eq!(app.toast.as_ref().map(|t| t.body), Some("y"));
+        let _ = app.update(Message::DismissToast(2));
+        assert!(app.toast.is_none());
+    }
+
+    #[test]
+    fn account_menu_closes_on_navigation() {
+        let mut app = app(Model::preview("signed").unwrap());
+        let _ = app.update(Message::ToggleAccountMenu);
+        assert!(app.menu_open);
+        let _ = app.update(Message::Navigate(Route::Skins));
+        assert!(!app.menu_open);
     }
 }

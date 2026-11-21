@@ -94,17 +94,29 @@ Standard-Verifikation (gilt für jede Code-Aufgabe zusätzlich): `cargo fmt --ch
 ### Phase 3 v2 – Premium-Fundament (nach Freigabe von `docs/design/DESIGN.md`)
 Jede Aufgabe: Screenshot-Vergleich mit dem Mockup, Kontrast-Tests grün, 0 % CPU im Leerlauf bleibt.
 
-- [ ] **T08a Tokens v2** – Ebenen (E1/E2-Schatten), Radien 6/10/14/20, Glas-Fläche, Motion-Tokens; Kontrast-Test zusätzlich für Text auf Glas. *Files:* `theme.rs` · S
-- [ ] **T08b Titelleiste** – DWM Dark-Mode + Caption-Farbe über `window::raw_id`; `windows`-Crate. *Akzeptanz:* Titelleiste in Sidebar-Farbe, Snap-Layouts funktionieren. · S
-- [ ] **T08c Bühne** – vorgerendertes Hintergrundbild (Licht + Sternenstaub, ≤ 200 KB) per `stack`; Sidebar solide, Topbar transparent. *Akzeptanz:* RAM-Zuwachs ≤ 10 MB. · S
-- [ ] **T08d Icons & Logo** – iced-Feature `svg`, ~12 Lucide-Icons (ISC, Lizenz ablegen), Stern-Logo-SVG; Nav mit Icon + Label. *Akzeptanz:* einheitliche Strichstärke, Icons eingefärbt über Tokens. · M
-- [ ] **T08e Motion** – `motion.rs` um `iced::Animation`; Frames nur während Animation; Nav-Hover/Aktiv, Seiten-Crossfade, Karten-Anheben; Einstellung „Bewegung reduzieren“ + Windows-Animationseinstellung. *Akzeptanz:* Test „idle ⇒ keine Frame-Subscription“. · M
-- [ ] **T08f Komponenten** – `widget/`: Button (primary/secondary/ghost/icon, inkl. loading), Pill, Card (feature/compact/state), Skeleton (Shimmer), EmptyState, Toast, Menu, Tooltip. · M→ bei Umsetzung in 2 Tasks teilen
-- [ ] **T08g View-Aufteilung** – `view/` sidebar · topbar · stage · news; eigener State nur für news/account/instances (Graphify: `App` entlasten). *Akzeptanz:* `App` < 8 Kanten im Graph. · M
-- [ ] **T08h Gestaltete Zustände** – Topbar (Anmelden-Pille, „Erste Instanz erstellen“), Bühne (Steve-Platzhalter, „Anmelden, um zu spielen“), News (leer/lädt/Fehler) – ohne echte Daten, mit echten Komponenten. · M
+- [x] **T08a Tokens v2** – Ebenen, Radien, Glas, Motion, Schriften; **Fund:** iced mischt Transparenz linear → alle Overlay-Tokens umgerechnet + Test `linear_overlay_tokens_match_their_css_intent`; Kontrast-Test als Nutzungs-Tabelle (gedämpfter Text nie direkt auf dem Bühnenlicht).
+- [x] **T08b Titelleiste** – DWM Dark-Mode, Caption-, Rahmen- und Textfarbe (`platform.rs`, `windows-sys` 0.61 – bereits im Baum). *Offen:* visuelle Prüfung durch Nutzer (Titelleiste ist per PrintWindow nicht abfotografierbar).
+- [x] **T08c Bühne** – Hintergrund wird beim Start in ~10 ms generiert (kein Asset nötig, Dither gegen Banding), Glas-News-Panel. RAM 121 MB (+ ~0 ggü. vorher im Leerlauf gemessen).
+- [x] **T08d Icons & Logo** – 17 Lucide-Icons (1,75 px, ISC-Lizenz abgelegt), Stern-Logo, Nav mit Icon + Label + Indikator.
+- [x] **T08e Motion** – Seiten-Einblendung (6 px, 260 ms), Indikator wächst, Skeleton-Puls, Toast gleitet ein; Windows-Einstellung „Animationen anzeigen“ wird respektiert; Frames nur während Bewegung (Tests). *Nicht umgesetzt:* weiche Hover-Farbübergänge (iced-Buttons wechseln sofort) und Einstellung in der App (Einstellungsseite existiert noch nicht).
+- [x] **T08f Komponenten** – `widget.rs`: primary/secondary/icon-Button, Tag, Skeleton, EmptyState, StateCard, Tooltip, News-Art, Fortschrittsring; Pill/Chip/Menu/Toast in den Views.
+- [~] **T08g View-Aufteilung** – `view/` sidebar · topbar · stage · news + `model.rs`. **Kriterium verfehlt:** `App` hat 19 statt < 8 Kanten, weil Toast/Menü/Animation dort liegen (echter App-Zustand). Auslagern nur für die Kennzahl wäre Abstraktion ohne Nutzen → erneut prüfen, wenn News/Account echte Daten laden.
+- [x] **T08h Gestaltete Zustände** – echter Zustand (abgemeldet, keine Instanzen, keine News) + Vorschau `ASTRA_PREVIEW=signed|loading|error` mit gekennzeichneten Beispieldaten; nicht gebaute Aktionen zeigen „Noch nicht verfügbar“-Toast statt nichts zu tun.
+
+Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s · Exe 13,2 MB · 23 Tests.
+
+### [x] Navigation v2 (Version 0.3.2)
+- [x] Route `Start` (Standard) vor Profile; Sidebar: Start · Profile · Mods · Skins · Capes · Einstellungen; Haus-Icon
+- [x] `view/start.rs` (aus `stage.rs` verschoben: Skin, Spielen) – kein Erstellen, ohne Instanz „Zu den Instanzen“ → Profile
+- [x] `view/profile.rs` neu: Seitenkopf „In Entwicklung“, Instanzliste, Auswahl, einziges „Neue Instanz erstellen“ (beim Laden deaktiviert)
+- [x] Topbar ohne Instanzen; News nur auf Start (`Route::shows_news`)
+- [x] Toter Code entfernt (Icon-Button, Tooltip, Glas-Quadrat, Ellipsis-Icon)
+- [x] Version 0.3.2 (Workspace) → Sidebar „Version 0.3.2 / Vorabversion“, Log, Mockup, DESIGN.md
+- [x] Vorschau erweitert: `ASTRA_PREVIEW=<zustand>@<seite>`, z. B. `signed@profile`
+- [x] Tests: Startseite, Sidebar-Reihenfolge, News nur Start, „jede Funktion hat genau ein Zuhause“ (Quelltext-Wächter)
 
 ### Checkpoint Phase 3 v2
-- [ ] Screenshot der App neben dem Mockup · Review mit Nutzer
+- [x] Screenshot der App neben dem Mockup · [ ] Review mit Nutzer
 
 ### [→ T08d/T08g] T09: Sidebar und Navigation — in Phase 3 v2 aufgegangen
 **Description:** Weißer Stern + „Astra Client“, Einträge Profile, Mods, Skins, Capes; Einstellungen unten. Lucide-Icons (weiß, Outline). Aktiver Zustand, Hover, Tastaturnavigation. Unfertige Routen → `ComingSoonView`.

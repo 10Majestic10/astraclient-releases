@@ -4,7 +4,7 @@ resolver = "3"
 members = ["crates/astra-core", "crates/astra-app"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.3.2"
 edition = "2024"
 rust-version = "1.100"
 publish = false

@@ -47,6 +47,16 @@ Der erste Design-Stand (unten) wurde als zu einfach bewertet. Neue Richtung: [`d
 Kern: Skin als Held auf einer Licht-Bühne, Glas-Panels mit Schatten statt Hairlines, Icons + Stern-Logo, Bild-News, gestaltete Leer-/Lade-/Fehlerzustände für jede Komponente, Motion-Tokens, eingefärbte Windows-Titelleiste.
 Folge für den Phasenplan: Phase 3 wird zu **„Premium-Fundament“** und schließt Phase 4 (Icons, Logo, Navigation) ein – siehe `todo.md` T08a–T08h. Frühere Phase-3-Entscheidungen bleiben gültig, soweit DESIGN.md sie nicht ersetzt.
 
+## Navigation v2 (Version 0.3.2)
+
+| Thema | Entscheidung |
+|---|---|
+| Startseite | **Start** ist Home und Standard: Skin, Spielen, News rechts |
+| Instanzen | gehören **ausschließlich** zu Profile (Liste, Auswahl, Erstellen); die obere Leiste zeigt nur Aktivität + Account. Ersetzt die frühere Vorgabe „Instanzen in der oberen Leiste“. |
+| Profile | eigene Inhaltsseite, „In Entwicklung“ |
+| News | nur auf Start |
+| Absicherung | Test `each_feature_has_exactly_one_home` prüft die Zuordnung im Quelltext |
+
 ## Entscheidungen aus Phase 3 (Design-System, mit UI/UX Pro Max)
 
 | Thema | Entscheidung |
