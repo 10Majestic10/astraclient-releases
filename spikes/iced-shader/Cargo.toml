@@ -1,0 +1,13 @@
+[package]
+name = "spike-iced-shader"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Wegwerf-Spike: eigener Workspace, damit er nicht in den späteren Haupt-Workspace rutscht.
+[workspace]
+
+[dependencies]
+iced = { version = "=0.14.0", default-features = false, features = ["wgpu", "advanced", "crisp", "thread-pool", "tokio"] }
+bytemuck = { version = "1", features = ["derive"] }
+glam = { version = "0.30", features = ["bytemuck"] }

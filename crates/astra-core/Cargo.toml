@@ -1,0 +1,17 @@
+[package]
+name = "astra-core"
+description = "Infrastructure shared by the client: paths, config, logging (later: HTTP, downloads, auth, news, updates)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+[lints]
+workspace = true
