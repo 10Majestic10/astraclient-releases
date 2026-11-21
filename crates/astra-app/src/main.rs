@@ -3,8 +3,11 @@
 
 mod app;
 mod route;
+mod theme;
 
+use astra_core::config::WindowConfig;
 use astra_core::{Config, Paths};
+use iced::{Size, window};
 
 fn main() -> iced::Result {
     use_dx12();
@@ -17,7 +20,12 @@ fn main() -> iced::Result {
 
     // Read before the window exists: its size comes from here. Tiny file, so this is fine pre-UI.
     let config = Config::load(&paths.config_file());
-    let size = (config.window.width, config.window.height);
+    let window = window::Settings {
+        size: Size::new(config.window.width, config.window.height),
+        min_size: Some(Size::new(WindowConfig::MIN_WIDTH, WindowConfig::MIN_HEIGHT)),
+        position: window::Position::Centered,
+        ..Default::default()
+    };
 
     iced::application(
         move || app::App::new(config.clone(), paths.clone()),
@@ -25,11 +33,12 @@ fn main() -> iced::Result {
         app::App::view,
     )
     .title("Astra Client")
-    .window_size(size)
-    .centered()
+    .window(window)
     .exit_on_close_request(false)
+    .font(theme::FONT_BYTES)
+    .default_font(theme::FONT)
+    .theme(app::App::theme)
     .subscription(app::App::subscription)
-    .style(app::App::style)
     .run()
 }
 

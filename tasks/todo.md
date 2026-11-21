@@ -82,7 +82,7 @@ Standard-Verifikation (gilt für jede Code-Aufgabe zusätzlich): `cargo fmt --ch
 **Verification:** Standard + manueller Start mit Zeitmessung im Log
 **Dependencies:** T06 · **Files:** `crates/astra-app/src/{main,app,route}.rs` · **Scope:** M
 
-### [ ] T08: Design-Tokens und Basis-Widgets
+### [~] T08: Design-Tokens und Basis-Widgets — ✅ `theme.rs` (Farben, Abstände, Radien, Schriftgrößen, Layout-Maße, Stile), DM Sans + OFL in `assets/fonts/`, lila Verlauf, Card, Nav-Item, `coming_soon()`; keine Farbe außerhalb `theme.rs` (grep); 3 WCAG-Kontrast-Tests. **Offen:** visuelle Abnahme durch Nutzer. **Abweichungen:** DM Sans statt Inter (UI/UX Pro Max „Premium Sans“); Pixel-Schrift → Phase 5 (Nametag); Primär-Button → Phase 8 („Spielen“); Chip → Phase 8 (Instanzen); Hover-Animationen ausgelassen (iced-Buttons wechseln sofort).
 **Description:** Modul `theme` (Farben, Spacing, Radien, Schriften Inter + Pixel-Schrift), lila Hintergrund-Gradient, Basis-Widgets: Button, Card, Chip, SidebarItem; `ComingSoonView`.
 **Acceptance criteria:**
 - [ ] Keine Farbe außerhalb von `theme` hart kodiert (grep)
@@ -91,7 +91,22 @@ Standard-Verifikation (gilt für jede Code-Aufgabe zusätzlich): `cargo fmt --ch
 **Verification:** Standard + Screenshot
 **Dependencies:** T07 · **Files:** `crates/astra-app/src/theme/*`, `crates/astra-app/src/widgets/*`, `assets/fonts/*` · **Scope:** M
 
-### [ ] T09: Sidebar und Navigation
+### Phase 3 v2 – Premium-Fundament (nach Freigabe von `docs/design/DESIGN.md`)
+Jede Aufgabe: Screenshot-Vergleich mit dem Mockup, Kontrast-Tests grün, 0 % CPU im Leerlauf bleibt.
+
+- [ ] **T08a Tokens v2** – Ebenen (E1/E2-Schatten), Radien 6/10/14/20, Glas-Fläche, Motion-Tokens; Kontrast-Test zusätzlich für Text auf Glas. *Files:* `theme.rs` · S
+- [ ] **T08b Titelleiste** – DWM Dark-Mode + Caption-Farbe über `window::raw_id`; `windows`-Crate. *Akzeptanz:* Titelleiste in Sidebar-Farbe, Snap-Layouts funktionieren. · S
+- [ ] **T08c Bühne** – vorgerendertes Hintergrundbild (Licht + Sternenstaub, ≤ 200 KB) per `stack`; Sidebar solide, Topbar transparent. *Akzeptanz:* RAM-Zuwachs ≤ 10 MB. · S
+- [ ] **T08d Icons & Logo** – iced-Feature `svg`, ~12 Lucide-Icons (ISC, Lizenz ablegen), Stern-Logo-SVG; Nav mit Icon + Label. *Akzeptanz:* einheitliche Strichstärke, Icons eingefärbt über Tokens. · M
+- [ ] **T08e Motion** – `motion.rs` um `iced::Animation`; Frames nur während Animation; Nav-Hover/Aktiv, Seiten-Crossfade, Karten-Anheben; Einstellung „Bewegung reduzieren“ + Windows-Animationseinstellung. *Akzeptanz:* Test „idle ⇒ keine Frame-Subscription“. · M
+- [ ] **T08f Komponenten** – `widget/`: Button (primary/secondary/ghost/icon, inkl. loading), Pill, Card (feature/compact/state), Skeleton (Shimmer), EmptyState, Toast, Menu, Tooltip. · M→ bei Umsetzung in 2 Tasks teilen
+- [ ] **T08g View-Aufteilung** – `view/` sidebar · topbar · stage · news; eigener State nur für news/account/instances (Graphify: `App` entlasten). *Akzeptanz:* `App` < 8 Kanten im Graph. · M
+- [ ] **T08h Gestaltete Zustände** – Topbar (Anmelden-Pille, „Erste Instanz erstellen“), Bühne (Steve-Platzhalter, „Anmelden, um zu spielen“), News (leer/lädt/Fehler) – ohne echte Daten, mit echten Komponenten. · M
+
+### Checkpoint Phase 3 v2
+- [ ] Screenshot der App neben dem Mockup · Review mit Nutzer
+
+### [→ T08d/T08g] T09: Sidebar und Navigation — in Phase 3 v2 aufgegangen
 **Description:** Weißer Stern + „Astra Client“, Einträge Profile, Mods, Skins, Capes; Einstellungen unten. Lucide-Icons (weiß, Outline). Aktiver Zustand, Hover, Tastaturnavigation. Unfertige Routen → `ComingSoonView`.
 **Acceptance criteria:**
 - [ ] Genau diese 5 Einträge, kein weiterer

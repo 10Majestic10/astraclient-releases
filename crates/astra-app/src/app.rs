@@ -1,22 +1,12 @@
-//! Application state, messages and the layout skeleton.
+//! Application state, messages and the screen layout.
 //! Rule: `update` and `view` never touch disk or network; I/O runs in `Task`s on the executor.
 
 use astra_core::{Config, Paths};
-use iced::widget::{button, column, container, row, space, text};
-use iced::{Color, Element, Fill, Size, Subscription, Task, Theme, window};
+use iced::widget::{button, column, container, row, rule, space, text};
+use iced::{Center, Element, Fill, Size, Subscription, Task, Theme, window};
 
 use crate::route::Route;
-
-// shortcut: placeholder colours only, Phase 3 replaces them with the theme module.
-const BG: Color = Color::from_rgb8(0x0D, 0x0A, 0x18);
-const PANEL: Color = Color::from_rgb8(0x16, 0x11, 0x28);
-const BORDER: Color = Color::from_rgba8(0xFF, 0xFF, 0xFF, 0.06);
-const TEXT: Color = Color::from_rgb8(0xF5, 0xF3, 0xFF);
-const MUTED: Color = Color::from_rgb8(0xB4, 0xA9, 0xD6);
-
-const SIDEBAR_WIDTH: f32 = 220.0;
-const TOPBAR_HEIGHT: f32 = 64.0;
-const NEWS_WIDTH: f32 = 320.0;
+use crate::theme::{self, color, layout, size, space as sp};
 
 pub struct App {
     route: Route,
@@ -76,101 +66,165 @@ impl App {
         ])
     }
 
-    pub fn style(&self, _theme: &Theme) -> iced::theme::Style {
-        iced::theme::Style {
-            background_color: BG,
-            text_color: TEXT,
-        }
+    pub fn theme(&self) -> Theme {
+        theme::iced_theme()
     }
 
     pub fn view(&self) -> Element<'_, Message> {
+        let stage = container(column![
+            self.topbar(),
+            rule::horizontal(1).style(theme::hairline),
+            row![
+                self.main_area(),
+                rule::vertical(1).style(theme::hairline),
+                self.news()
+            ],
+        ])
+        .style(theme::stage)
+        .width(Fill)
+        .height(Fill);
+
         row![
             self.sidebar(),
-            column![self.topbar(), row![self.main_area(), self.news()]]
+            rule::vertical(1).style(theme::hairline),
+            stage
         ]
         .into()
     }
 
     fn sidebar(&self) -> Element<'_, Message> {
-        let entry = |route: Route| {
-            let style = if route == self.route {
-                button::primary
-            } else {
-                button::text
-            };
-            button(text(route.label()))
-                .width(Fill)
-                .style(style)
-                .on_press(Message::Navigate(route))
-        };
-        let main_entries = column(Route::MAIN.map(|r| entry(r).into())).spacing(4);
+        let main_entries = column(Route::MAIN.map(|r| self.nav_item(r))).spacing(sp::XS);
 
-        panel(
+        container(
             column![
-                text("Astra Client").size(18),
-                space::vertical().height(24),
+                // Phase 4 puts the white star logo left of this wordmark.
+                container(
+                    text("Astra Client")
+                        .size(size::TITLE)
+                        .font(theme::FONT_SEMIBOLD)
+                )
+                .center_y(layout::TOPBAR_HEIGHT - sp::LG)
+                // Same inset as the nav buttons, so wordmark and entries share one left edge.
+                .padding([0.0, sp::SM]),
+                space::vertical().height(sp::LG),
                 main_entries,
                 space::vertical(),
-                entry(Route::Settings),
+                self.nav_item(Route::Settings),
             ]
-            .padding(16),
+            .padding([sp::SM, sp::LG]),
         )
-        .width(SIDEBAR_WIDTH)
+        .style(theme::sidebar)
+        .width(layout::SIDEBAR_WIDTH)
         .height(Fill)
+        .into()
+    }
+
+    fn nav_item(&self, route: Route) -> Element<'_, Message> {
+        let active = route == self.route;
+        let indicator = container(space::horizontal())
+            .width(3)
+            .height(16)
+            .style(theme::nav_indicator(active));
+        let label = text(route.label()).size(size::BODY).font(if active {
+            theme::FONT_SEMIBOLD
+        } else {
+            theme::FONT_MEDIUM
+        });
+
+        button(
+            row![indicator, label]
+                .spacing(sp::MD)
+                .align_y(Center)
+                .height(Fill),
+        )
+        .width(Fill)
+        .height(layout::NAV_ITEM_HEIGHT)
+        .padding([0.0, sp::SM])
+        .style(theme::nav_item(active))
+        .on_press(Message::Navigate(route))
         .into()
     }
 
     fn topbar(&self) -> Element<'_, Message> {
         // Phase 7/8 fill these; until then only honest empty states, no invented data.
-        panel(
+        container(
             row![
-                text("Keine Instanzen").color(MUTED),
+                text("Keine Instanzen")
+                    .size(size::BODY)
+                    .color(color::TEXT_SECONDARY),
                 space::horizontal(),
-                text("Nicht angemeldet").color(MUTED),
+                text("Nicht angemeldet")
+                    .size(size::BODY)
+                    .color(color::TEXT_SECONDARY),
             ]
-            .padding([0, 24]),
+            .padding([0.0, sp::XL]),
         )
         .width(Fill)
-        .center_y(TOPBAR_HEIGHT)
+        .center_y(layout::TOPBAR_HEIGHT)
         .into()
     }
 
     fn main_area(&self) -> Element<'_, Message> {
-        let body = match self.route {
-            Route::Profile => "Hier erscheint das 3D-Skin (Phase 5)",
-            Route::Mods | Route::Skins | Route::Capes | Route::Settings => "Kommt bald",
-        };
-        container(
-            column![text(self.route.label()).size(28), text(body).color(MUTED)]
-                .spacing(8)
-                .align_x(iced::Center),
-        )
-        .center(Fill)
-        .into()
+        container(coming_soon(self.route))
+            .center(Fill)
+            .padding(sp::XXL)
+            .into()
     }
 
     fn news(&self) -> Element<'_, Message> {
-        panel(
-            column![text("News").size(16), text("Noch keine News").color(MUTED)]
-                .spacing(12)
-                .padding(20),
+        // Phase 9 loads real posts from the backend; this is the honest empty state.
+        let empty = container(
+            column![
+                text("Noch keine News")
+                    .size(size::BODY)
+                    .font(theme::FONT_MEDIUM),
+                text("Neuigkeiten zu Astra Client erscheinen hier.")
+                    .size(size::CAPTION)
+                    .color(color::TEXT_MUTED),
+            ]
+            .spacing(sp::XS),
         )
-        .width(NEWS_WIDTH)
+        .padding(sp::LG)
+        .width(Fill)
+        .style(theme::card);
+
+        container(
+            column![
+                text("News").size(size::TITLE).font(theme::FONT_SEMIBOLD),
+                empty
+            ]
+            .spacing(sp::LG),
+        )
+        .padding(sp::XL)
+        .width(layout::NEWS_WIDTH)
         .height(Fill)
         .into()
     }
 }
 
-fn panel<'a>(content: impl Into<Element<'a, Message>>) -> container::Container<'a, Message> {
-    container(content).style(|_| container::Style {
-        background: Some(PANEL.into()),
-        border: iced::Border {
-            color: BORDER,
-            width: 1.0,
-            radius: 0.0.into(),
-        },
-        ..Default::default()
-    })
+/// Placeholder for areas that do not exist yet: says what will come, invents nothing.
+fn coming_soon(route: Route) -> Element<'static, Message> {
+    container(
+        column![
+            text("Kommt bald")
+                .size(size::CAPTION)
+                .font(theme::FONT_MEDIUM)
+                .color(color::ACCENT),
+            text(route.label())
+                .size(size::HEADING)
+                .font(theme::FONT_SEMIBOLD),
+            text(route.description())
+                .size(size::BODY)
+                .color(color::TEXT_SECONDARY)
+                .center(),
+        ]
+        .spacing(sp::SM)
+        .align_x(Center),
+    )
+    .padding(sp::XL)
+    .max_width(layout::CARD_MAX_WIDTH)
+    .style(theme::card)
+    .into()
 }
 
 #[cfg(test)]

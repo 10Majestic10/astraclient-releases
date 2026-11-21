@@ -39,6 +39,25 @@ Damit entfällt die Crate `astra-updater` (Abschnitt 3/10 beschreiben das Modell
 | Datenordner vs. Installation | Daten in `%LOCALAPPDATA%\AstraClient`, Velopack-Installation **muss** einen anderen Ordner nutzen (packId `Astra` → `%LOCALAPPDATA%\Astra`), sonst löscht die Deinstallation Instanzen und Welten. |
 | Exe-Name | `astra-client.exe`; Release-Build ohne Konsolenfenster |
 | Backend | DX12 wird in `main` gesetzt, `WGPU_BACKEND` aus der Umgebung hat Vorrang |
+| Workspace-Mitglieder | explizite Liste statt `crates/*`, damit Tool-Ausgaben (z. B. `graphify-out`) den Build nicht brechen |
+
+## Designrichtung v2 „Immersive Stage“ (zur Freigabe)
+
+Der erste Design-Stand (unten) wurde als zu einfach bewertet. Neue Richtung: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md), klickbares Mockup: [`docs/design/mockup.html`](../docs/design/mockup.html).
+Kern: Skin als Held auf einer Licht-Bühne, Glas-Panels mit Schatten statt Hairlines, Icons + Stern-Logo, Bild-News, gestaltete Leer-/Lade-/Fehlerzustände für jede Komponente, Motion-Tokens, eingefärbte Windows-Titelleiste.
+Folge für den Phasenplan: Phase 3 wird zu **„Premium-Fundament“** und schließt Phase 4 (Icons, Logo, Navigation) ein – siehe `todo.md` T08a–T08h. Frühere Phase-3-Entscheidungen bleiben gültig, soweit DESIGN.md sie nicht ersetzt.
+
+## Entscheidungen aus Phase 3 (Design-System, mit UI/UX Pro Max)
+
+| Thema | Entscheidung |
+|---|---|
+| Stil | Minimalism auf dunklem Violett; eine Akzentfarbe, kein Glow, kein Rot |
+| Quelle der Wahrheit | `crates/astra-app/src/theme.rs` – Komponenten nutzen nur Tokens |
+| Schrift | **DM Sans** (variabel, OFL, gebündelt) statt Inter – UI/UX Pro Max „Premium Sans“ |
+| Farben | Bühne `#1B1336→#0C0917`, Sidebar `#100C1D`, Karten `#1C1630`, Text `#F3F0FF/#B3A9D4/#8F85B3`, Akzent `#A78BFA`, Primär `#7C3AED` |
+| Barrierefreiheit | Alle Text-/Flächen-Paare ≥ 4,5:1, per Test erzwungen; aktiver Nav-Eintrag = Fläche + Balken + Schriftgewicht (nicht nur Farbe) |
+| Mindestfenster | 1040 × 640 (Sidebar + Bühne + News passen nebeneinander) |
+| Nicht übernommen | Vorschläge des Generators für Muster (Landing-Storytelling), Schwarz/Gold-Palette und Luxus-Schrift passten nicht zu einem Desktop-Launcher |
 
 ## 1. Gesamtarchitektur
 

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astra Client – Design-Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- DM Sans = UI font (bundled in the app). Silkscreen = stand-in for the OFL pixel font used only for the nametag. -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Silkscreen&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* ===== Tokens (mirror of docs/design/DESIGN.md §6) ===== */
+  :root {
+    --bg-base: #0B0814;
+    --surface-sidebar: #0F0B1C;
+    --surface-glass: rgba(22, 16, 40, 0.72);
+    --surface-raised: #1D1733;
+    --surface-hover: rgba(255, 255, 255, 0.05);
+    --stroke-subtle: rgba(255, 255, 255, 0.06);
+    --stroke-strong: rgba(255, 255, 255, 0.12);
+    --text-primary: #F3F0FF;
+    --text-secondary: #B3A9D4;
+    --text-muted: #8F85B3;
+    --accent: #A78BFA;
+    --accent-soft: rgba(167, 139, 250, 0.11);
+    --primary-top: #7C3AED;
+    --primary-bottom: #6D28D9;
+    --focus: #C4B5FD;
+    --ok: #86D9B9; --warn: #E9C77B; --error: #E8A0BF;
+
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 40px; --s9: 48px;
+    --r-tag: 6px; --r-ctl: 10px; --r-card: 14px; --r-panel: 20px;
+    --e1: 0 8px 24px rgba(4, 2, 10, 0.45);
+    --e2: 0 16px 40px rgba(4, 2, 10, 0.60);
+
+    --fast: 120ms; --base: 180ms; --slow: 260ms;
+    --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --fast: 0ms; --base: 0ms; --slow: 0ms; }
+    .skin-float, .shimmer::after { animation: none !important; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #050308; color: var(--text-primary); font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px 40px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-ctl); }
+  svg.lucide { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
+
+  /* ===== Mockup chrome (not part of the product) ===== */
+  .controls { display: flex; gap: 8px; align-items: center; color: #8a8399; font-size: 13px; flex-wrap: wrap; justify-content: center; }
+  .controls button { padding: 6px 12px; border-radius: 999px; border: 1px solid #2a2438; color: #cfc8e4; }
+  .controls button.on { background: #2a2140; border-color: #4a3d73; color: #fff; }
+  .note { color: #6f6886; font-size: 12px; max-width: 1280px; text-align: center; }
+
+  /* ===== Window ===== */
+  .window { width: 1280px; height: 832px; border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6); border: 1px solid #1c1729;
+            display: flex; flex-direction: column; flex: none; }
+  .titlebar { height: 32px; background: var(--surface-sidebar); display: flex; align-items: center; padding-left: 14px; font-size: 12px; color: var(--text-secondary); flex: none; }
+  .titlebar .ctl { margin-left: auto; display: flex; }
+  .titlebar .ctl span { width: 46px; height: 32px; display: grid; place-items: center; color: var(--text-secondary); }
+  .titlebar .ctl span:hover { background: var(--surface-hover); }
+  .titlebar .ctl span:last-child:hover { background: rgba(232,160,191,.18); }
+  .app { flex: 1; display: flex; background: var(--bg-base); position: relative; min-height: 0; }
+
+  /* ===== Sidebar ===== */
+  .sidebar { width: 240px; background: var(--surface-sidebar); border-right: 1px solid var(--stroke-subtle); display: flex; flex-direction: column; padding: 0 16px 16px; flex: none; z-index: 2; }
+  .brand { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+  .brand svg { width: 22px; height: 22px; }
+  .brand b { font-weight: 600; font-size: 16px; }
+  .brand small { color: var(--text-muted); font-size: 16px; font-weight: 400; }
+  .nav { display: flex; flex-direction: column; gap: 2px; margin-top: 16px; }
+  .nav-item { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: var(--r-ctl); color: var(--text-secondary); font-weight: 500;
+              position: relative; transition: background var(--fast) var(--ease-out), color var(--fast) var(--ease-out); text-align: left; }
+  .nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .nav-item.active { background: var(--accent-soft); color: var(--text-primary); font-weight: 600; }
+  .nav-item.active svg { color: var(--accent); }
+  .nav-item::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--accent);
+                      opacity: 0; transform: scaleY(.4); transition: opacity var(--base) var(--ease-out), transform var(--base) var(--ease-out); }
+  .nav-item.active::before { opacity: 1; transform: none; }
+  .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .version { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--stroke-subtle); font-size: 12px; color: var(--text-muted); }
+  .version svg { width: 16px; height: 16px; color: var(--ok); }
+  .version b { color: var(--text-secondary); font-weight: 500; display: block; font-size: 13px; }
+
+  /* ===== Stage ===== */
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  /* Stand-in for the pre-rendered background image (iced has no radial gradients; the app ships this as one static WebP). */
+  .stage-bg { position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 46% 58% at 40% 44%, rgba(124, 92, 230, 0.30), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 40% 100%, rgba(52, 30, 110, 0.35), transparent 70%),
+      linear-gradient(180deg, #160F2C 0%, #0D0919 60%, #0A0713 100%); }
+  .stars { position: absolute; inset: 0; pointer-events: none; }
+  .topbar { height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 24px; position: relative; z-index: 3; }
+  .spacer { flex: 1; }
+  .pill { height: 36px; display: inline-flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; border-radius: var(--r-ctl); color: var(--text-secondary);
+          border: 1px solid transparent; transition: background var(--fast) var(--ease-out), border-color var(--fast) var(--ease-out), color var(--fast) var(--ease-out); font-weight: 500; white-space: nowrap; }
+  .pill:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .pill.active { background: var(--surface-glass); border-color: var(--stroke-strong); color: var(--text-primary); }
+  .thumb { width: 24px; height: 24px; border-radius: 6px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-ctl); color: var(--text-secondary); position: relative;
+              transition: background var(--fast) var(--ease-out), color var(--fast) var(--ease-out); }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+  [data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+              background: var(--surface-raised); border: 1px solid var(--stroke-strong); box-shadow: var(--e2); color: var(--text-primary);
+              font-size: 12px; padding: 6px 10px; border-radius: 8px; z-index: 20; }
+  .activity { height: 36px; display: inline-flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: var(--r-ctl); background: var(--surface-glass);
+              border: 1px solid var(--stroke-subtle); font-size: 13px; color: var(--text-secondary); }
+  .ring { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(255,255,255,.1) 0);
+          -webkit-mask: radial-gradient(circle, transparent 5.5px, #000 6px); mask: radial-gradient(circle, transparent 5.5px, #000 6px); }
+  .account { height: 40px; display: inline-flex; align-items: center; gap: 10px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--surface-glass);
+             border: 1px solid var(--stroke-subtle); transition: border-color var(--fast) var(--ease-out); position: relative; }
+  .account:hover { border-color: var(--stroke-strong); }
+  .avatar { width: 30px; height: 30px; border-radius: 8px; overflow: hidden; flex: none; image-rendering: pixelated; }
+  .account .who { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+  .account .who b { font-weight: 600; font-size: 13px; }
+  .account .who span { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  .signin { height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border-radius: 999px; font-weight: 600; font-size: 13px;
+            background: var(--surface-glass); border: 1px solid var(--stroke-strong); transition: background var(--fast) var(--ease-out); }
+  .signin:hover { background: rgba(167,139,250,.14); }
+  .signin svg { color: var(--accent); }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); width: 220px; background: var(--surface-raised); border: 1px solid var(--stroke-strong); border-radius: var(--r-card);
+          box-shadow: var(--e2); padding: 6px; z-index: 30; opacity: 0; transform: translateY(-6px); pointer-events: none;
+          transition: opacity var(--base) var(--ease-out), transform var(--base) var(--ease-out); }
+  .menu.open { opacity: 1; transform: none; pointer-events: auto; }
+  .menu button { width: 100%; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; color: var(--text-secondary); font-size: 13px; }
+  .menu button:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .menu hr { border: 0; border-top: 1px solid var(--stroke-subtle); margin: 6px 4px; }
+
+  .content { flex: 1; display: flex; min-height: 0; position: relative; z-index: 1; }
+  .page { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0;
+          animation: pageIn var(--slow) var(--ease-out-cubic); }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Hero */
+  .hero { display: flex; flex-direction: column; align-items: center; margin-top: -12px; }
+  .nametag { font-family: 'Silkscreen', monospace; font-size: 18px; line-height: 1; padding: 7px 12px 6px; background: rgba(8, 5, 16, 0.55);
+             border: 1px solid var(--stroke-subtle); border-radius: 6px; color: #fff; margin-bottom: 18px; transition: opacity var(--base); }
+  .nametag.hidden { opacity: 0; }
+  .skin-wrap { position: relative; width: 300px; height: 370px; display: grid; place-items: end center; }
+  .skin-float { animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .floor { position: absolute; bottom: -6px; left: 50%; width: 190px; height: 26px; transform: translateX(-50%); border-radius: 50%;
+           background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
+  .skin-label { position: absolute; bottom: -30px; font-size: 11px; color: var(--text-muted); opacity: .7; }
+  .play-row { display: flex; gap: 8px; margin-top: 44px; }
+  .btn-primary { height: 52px; min-width: 240px; padding: 0 28px; border-radius: 14px; font-weight: 600; font-size: 16px; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+                 background: linear-gradient(180deg, var(--primary-top), var(--primary-bottom)); box-shadow: 0 10px 28px rgba(109, 40, 217, 0.35), inset 0 1px 0 rgba(255,255,255,.16);
+                 transition: transform var(--base) var(--ease-out), box-shadow var(--base) var(--ease-out), filter var(--fast); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(109, 40, 217, 0.45), inset 0 1px 0 rgba(255,255,255,.18); }
+  .btn-primary:active { transform: translateY(0); filter: brightness(.94); }
+  .btn-primary svg { width: 18px; height: 18px; fill: currentColor; }
+  .btn-primary[disabled] { cursor: default; opacity: .55; transform: none; box-shadow: none; }
+  .btn-square { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-glass); border: 1px solid var(--stroke-strong);
+                color: var(--text-secondary); transition: background var(--fast), color var(--fast); position: relative; }
+  .btn-square:hover { background: rgba(255,255,255,.08); color: var(--text-primary); }
+  .play-meta { margin-top: 14px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+  .play-meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--text-muted); }
+  .inline-error { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; max-width: 380px; padding: 10px 12px; border-radius: var(--r-ctl);
+                  background: rgba(232,160,191,.08); border: 1px solid rgba(232,160,191,.25); font-size: 13px; color: var(--text-secondary); }
+  .inline-error svg { color: var(--error); margin-top: 1px; }
+  .inline-error b { color: var(--text-primary); font-weight: 600; display: block; }
+
+  /* News */
+  .news { width: 360px; flex: none; margin: 0 16px 16px 0; background: var(--surface-glass); border: 1px solid var(--stroke-subtle); border-radius: var(--r-panel);
+          box-shadow: var(--e1); display: flex; flex-direction: column; min-height: 0; }
+  .news-head { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 20px 12px; }
+  .news-head h2 { font-size: 16px; font-weight: 600; }
+  .news-head span { font-size: 12px; color: var(--text-muted); }
+  .news-list { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; overflow: auto; scrollbar-width: thin; scrollbar-color: #3a3157 transparent; }
+  .card { border-radius: var(--r-card); border: 1px solid var(--stroke-subtle); background: var(--surface-raised); overflow: hidden; text-align: left; width: 100%;
+          transition: transform var(--slow) var(--ease-out-cubic), box-shadow var(--slow) var(--ease-out-cubic), border-color var(--fast); }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--e2); border-color: var(--stroke-strong); }
+  .feature .img { height: 172px; position: relative; }
+  .feature .img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(29,23,51,.9)); }
+  .feature .body { padding: 4px 16px 16px; }
+  .tag { display: inline-flex; height: 22px; align-items: center; padding: 0 8px; border-radius: var(--r-tag); font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-soft); }
+  .feature h3 { font-size: 16px; font-weight: 600; margin: 10px 0 6px; line-height: 1.3; }
+  .feature p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .compact { display: flex; gap: 12px; padding: 10px; align-items: center; background: transparent; border-color: transparent; }
+  .compact:hover { background: var(--surface-raised); border-color: var(--stroke-subtle); box-shadow: none; transform: none; }
+  .compact .img { width: 64px; height: 64px; border-radius: 10px; flex: none; }
+  .compact h4 { font-size: 14px; font-weight: 500; line-height: 1.35; }
+  .compact .meta { margin-top: 4px; }
+  .sample { position: absolute; top: 8px; right: 8px; font-size: 10px; color: rgba(255,255,255,.7); background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 4px; z-index: 1; }
+  .state-card { padding: 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .state-card .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+  .state-card.err .ic { background: rgba(232,160,191,.12); color: var(--error); }
+  .state-card b { font-weight: 600; }
+  .state-card span { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+  .btn-secondary { margin-top: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--stroke-strong); color: var(--text-primary);
+                   display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; transition: background var(--fast); }
+  .btn-secondary:hover { background: var(--surface-hover); }
+  .btn-secondary svg { width: 16px; height: 16px; }
+
+  /* Skeletons */
+  .sk { background: rgba(255,255,255,.06); border-radius: 8px; position: relative; overflow: hidden; }
+  .shimmer::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+                    background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  /* Empty pages */
+  .empty { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 440px; gap: 10px; }
+  .empty .ic { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--surface-glass); border: 1px solid var(--stroke-strong);
+               box-shadow: var(--e1); color: var(--accent); margin-bottom: 10px; }
+  .empty .ic svg { width: 26px; height: 26px; }
+  .empty h1 { font-size: 20px; font-weight: 600; }
+  .empty p { color: var(--text-secondary); line-height: 1.55; }
+  .empty .tag { margin-top: 6px; }
+
+  /* Toast */
+  /* Bottom-right over the news column: never over the hero, nametag or inline errors. */
+  .toast { position: absolute; right: 32px; bottom: 32px; display: flex; gap: 12px; align-items: flex-start; width: 320px; padding: 12px 14px; border-radius: var(--r-card);
+           background: var(--surface-raised); border: 1px solid var(--stroke-strong); box-shadow: var(--e2); z-index: 10; font-size: 13px;
+           animation: toastIn var(--slow) var(--ease-out-cubic); }
+  .toast svg { color: var(--warn); margin-top: 1px; }
+  .toast b { display: block; font-weight: 600; margin-bottom: 2px; }
+  .toast span { color: var(--text-secondary); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <div class="controls" role="group" aria-label="Zustand des Mockups">
+    Zustand:
+    <button data-state="first">Erster Start</button>
+    <button data-state="signed" class="on">Angemeldet</button>
+    <button data-state="loading">Lädt</button>
+    <button data-state="error">Fehler</button>
+  </div>
+
+  <div class="window">
+    <div class="titlebar">Astra Client <div class="ctl"><span><i data-lucide="minus"></i></span><span><i data-lucide="square" style="width:13px;height:13px"></i></span><span><i data-lucide="x"></i></span></div></div>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1.5C12.55 7.1 16.9 11.45 22.5 12 16.9 12.55 12.55 16.9 12 22.5 11.45 16.9 7.1 12.55 1.5 12 7.1 11.45 11.45 7.1 12 1.5Z"/></svg>
+          <b>Astra</b><small>Client</small>
+        </div>
+        <nav class="nav" id="nav"></nav>
+        <div class="sidebar-foot">
+          <div class="version"><i data-lucide="circle-check"></i><div><b>Version 0.1.0</b>Auf dem neuesten Stand</div></div>
+          <button class="nav-item" data-route="settings"><i data-lucide="settings"></i>Einstellungen</button>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-bg"></div>
+        <svg class="stars" id="stars" aria-hidden="true"></svg>
+        <header class="topbar" id="topbar"></header>
+        <div class="content">
+          <div class="page" id="page"></div>
+          <aside class="news" id="news"></aside>
+        </div>
+        <div id="toast"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="note">Mockup mit Beispieldaten. Gezeigt werden nur Effekte, die iced 0.14 kann: lineare Verläufe, Transparenz, Schatten, Rundungen, Deckkraft-/Versatz-Animationen.
+    Das weiche Licht hinter der Figur wird in der App als ein vorgerendertes Hintergrundbild ausgeliefert. Die Figur ist ein Platzhalter für den echten 3D-Skin-Renderer (Phase 5).</p>
+
+<script>
+const ROUTES = [
+  { id: 'profile', label: 'Profile', icon: 'user-round' },
+  { id: 'mods', label: 'Mods', icon: 'package', text: 'Mods für deine Instanzen finden, installieren und aktuell halten – ohne Dateien von Hand zu kopieren.' },
+  { id: 'skins', label: 'Skins', icon: 'shirt', text: 'Skins hochladen, in 3D ansehen und mit einem Klick wechseln.' },
+  { id: 'capes', label: 'Capes', icon: 'flag', text: 'Deine Capes ansehen und auswählen, welches du im Spiel trägst.' },
+];
+const SETTINGS = { id: 'settings', label: 'Einstellungen', icon: 'settings', text: 'Speicher, Java, Darstellung, Bewegung und Updates an einem Ort.' };
+let route = 'profile', state = 'signed', menuOpen = false;
+
+const art = (a, b, c) => `background:
+  radial-gradient(circle at 25% 30%, ${a} 0 18%, transparent 19%),
+  radial-gradient(circle at 70% 65%, ${b} 0 24%, transparent 25%),
+  linear-gradient(135deg, ${c}, #120c22)`;
+const NEWS = [
+  { tag: 'Update', title: 'Beispiel: Astra Client 0.2 bringt Skin-Vorschau in 3D', text: 'So sieht eine Feature-Meldung aus: Bild, Tag, Titel, zwei Zeilen Auszug und Datum.', date: '21. Nov.', img: art('#8b6cf0', '#3fb5a3', '#2a1b5c') },
+  { title: 'Beispiel: Neue Instanz-Vorlagen', date: '18. Nov.', img: art('#e9c77b', '#7c3aed', '#3a2563') },
+  { title: 'Beispiel: Wartung am Update-Server', date: '12. Nov.', img: art('#6dd3c0', '#a78bfa', '#1e2c52') },
+  { title: 'Beispiel: Tipps für bessere FPS', date: '4. Nov.', img: art('#c4b5fd', '#e8a0bf', '#2b1a48') },
+];
+
+function navItem(r) {
+  return `<button class="nav-item ${route === r.id ? 'active' : ''}" data-route="${r.id}"><i data-lucide="${r.icon}"></i>${r.label}</button>`;
+}
+
+function topbar() {
+  const thumb = (c1, c2) => `<span class="thumb" style="background:linear-gradient(135deg,${c1},${c2})"></span>`;
+  let left, right;
+  if (state === 'loading') {
+    left = `<span class="sk shimmer" style="width:128px;height:28px"></span><span class="sk shimmer" style="width:104px;height:28px"></span>`;
+    right = `<span class="activity" style="--p:42"><span class="ring" style="--p:42"></span>Modded wird geladen · 42 %</span>
+             <span class="account" aria-busy="true"><span class="sk shimmer avatar"></span><span class="sk shimmer" style="width:84px;height:14px"></span></span>`;
+  } else if (state === 'first') {
+    left = `<button class="pill">${`<span class="thumb" style="display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)"><i data-lucide="plus" style="width:14px;height:14px"></i></span>`}Erste Instanz erstellen</button>`;
+    right = `<button class="signin"><i data-lucide="log-in"></i>Mit Microsoft anmelden</button>`;
+  } else {
+    left = `<button class="pill active">${thumb('#5b3fc4', '#2fa58f')}Survival</button>
+            <button class="pill">${thumb('#c58f3a', '#5b2f8f')}Modded</button>
+            <button class="icon-btn" data-tip="Instanz hinzufügen" aria-label="Instanz hinzufügen"><i data-lucide="plus"></i></button>`;
+    const status = state === 'error'
+      ? `<span style="color:var(--warn)"><i data-lucide="triangle-alert" style="width:12px;height:12px"></i>Erneut anmelden</span>`
+      : `<span><span class="dot"></span>Angemeldet</span>`;
+    right = `<div class="account" id="account" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="${menuOpen}">
+               <canvas class="avatar" width="8" height="8" id="avatar"></canvas>
+               <span class="who"><b>Spielername</b>${status}</span><i data-lucide="chevron-down" style="width:16px;height:16px;color:var(--text-muted)"></i>
+               <div class="menu ${menuOpen ? 'open' : ''}" role="menu">
+                 <button role="menuitem"><i data-lucide="user-round"></i>Profil ansehen</button>
+                 <button role="menuitem"><i data-lucide="shirt"></i>Skin ändern</button>
+                 <hr><button role="menuitem"><i data-lucide="log-out"></i>Abmelden</button>
+               </div>
+             </div>`;
+  }
+  return `${left}<span class="spacer"></span>${right}`;
+}
+
+function profilePage() {
+  if (state === 'loading') {
+    return `<div class="hero"><span class="sk shimmer" style="width:120px;height:30px;margin-bottom:18px"></span>
+      <div class="skin-wrap"><div class="sk shimmer" style="width:150px;height:340px;border-radius:24px"></div></div>
+      <div class="play-row"><button class="btn-primary" disabled>Wird vorbereitet …</button></div>
+      <div class="play-meta">Instanzen werden geladen</div></div>`;
+  }
+  const signed = state !== 'first';
+  const name = signed ? 'Spielername' : '';
+  // One primary action: with an expired session the only useful next step is signing in again.
+  const cta = state === 'error' ? `<i data-lucide="log-in"></i>Erneut anmelden`
+            : signed ? `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Spielen` : `<i data-lucide="log-in"></i>Anmelden, um zu spielen`;
+  const meta = signed ? `Survival<span class="sep"></span>Fabric 1.21.4<span class="sep"></span>Zuletzt gespielt gestern`
+                      : `Kostenlos mit deinem Microsoft-Konto, das Minecraft besitzt`;
+  const err = state === 'error' ? `<div class="inline-error"><i data-lucide="circle-alert"></i><div><b>Sitzung abgelaufen</b>Melde dich erneut an, um online zu spielen. Deine Instanzen bleiben erhalten.</div></div>` : '';
+  return `<div class="hero">
+      <div class="nametag ${name ? '' : 'hidden'}">${name || '&nbsp;'}</div>
+      <div class="skin-wrap"><div class="skin-float" id="skin"></div><div class="floor"></div><span class="skin-label">Platzhalter für den 3D-Skin</span></div>
+      <div class="play-row"><button class="btn-primary">${cta}</button>
+        ${signed ? `<button class="btn-square" data-tip="Instanz-Optionen" aria-label="Instanz-Optionen"><i data-lucide="ellipsis"></i></button>` : ''}</div>
+      <div class="play-meta">${meta}</div>${err}</div>`;
+}
+
+function emptyPage(r) {
+  return `<div class="empty"><div class="ic"><i data-lucide="${r.icon}"></i></div><h1>${r.label}</h1><p>${r.text}</p><span class="tag">In Entwicklung</span></div>`;
+}
+
+function news() {
+  const head = `<div class="news-head"><h2>Neuigkeiten</h2><span>${state === 'loading' ? 'Wird geladen …' : state === 'error' ? 'Offline' : 'vor 5 Min. aktualisiert'}</span></div>`;
+  if (state === 'loading') {
+    const row = `<div class="compact card" style="pointer-events:none"><span class="sk shimmer img"></span><span style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="sk shimmer" style="height:12px"></span><span class="sk shimmer" style="height:10px;width:40%"></span></span></div>`;
+    return head + `<div class="news-list"><div class="card" style="pointer-events:none"><div class="sk shimmer" style="height:172px;border-radius:0"></div><div style="padding:16px;display:flex;flex-direction:column;gap:10px"><span class="sk shimmer" style="height:14px;width:30%"></span><span class="sk shimmer" style="height:16px"></span><span class="sk shimmer" style="height:12px;width:80%"></span></div></div>${row}${row}${row}</div>`;
+  }
+  if (state === 'error') {
+    return head + `<div class="news-list"><div class="card state-card err"><div class="ic"><i data-lucide="wifi-off"></i></div><b>News konnten nicht geladen werden</b>
+      <span>Keine Verbindung zum Astra-Server. Zuletzt geladene News werden angezeigt, sobald welche gespeichert sind.</span>
+      <button class="btn-secondary"><i data-lucide="refresh-cw"></i>Erneut versuchen</button></div></div>`;
+  }
+  const [f, ...rest] = NEWS;
+  return head + `<div class="news-list">
+    <button class="card feature"><div class="img" style="${f.img}"><span class="sample">Beispielbild</span></div><div class="body"><span class="tag">${f.tag}</span><h3>${f.title}</h3><p>${f.text}</p><div class="meta">${f.date}</div></div></button>
+    ${rest.map(n => `<button class="card compact"><span class="img" style="${n.img}"></span><span><h4>${n.title}</h4><div class="meta">${n.date}</div></span></button>`).join('')}</div>`;
+}
+
+// Isometric blocky figure (neutral mannequin, not a Mojang skin) as a stand-in for the 3D renderer.
+function drawFigure() {
+  const el = document.getElementById('skin'); if (!el) return;
+  // Oblique 3/4 view: front faces (z = near) stay rectangular, right side and top are sheared.
+  const s = 10, kx = 0.42, ky = 0.26;
+  const P = (x, y, z) => [92 + x * s + z * s * kx, 352 - y * s - z * s * ky];
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = i => Math.min(255, Math.round(((n >> i) & 255) * f)); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
+  const poly = (pts, fill) => `<polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="0.6" stroke-linejoin="round"/>`;
+  // z grows away from the viewer; a box spans z..z+d.
+  const box = (x, y, z, w, h, d, col) => {
+    const front = [P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)];
+    const side = [P(x + w, y, z), P(x + w, y, z + d), P(x + w, y + h, z + d), P(x + w, y + h, z)];
+    const top = [P(x, y + h, z), P(x + w, y + h, z), P(x + w, y + h, z + d), P(x, y + h, z + d)];
+    return poly(side, shade(col, 0.68)) + poly(top, shade(col, 1.16)) + poly(front, col);
+  };
+  const skin = '#C9BFE0', shirt = '#5E4BB0', pants = '#2F2858', shoe = '#1E1A36';
+  const limb = (x, y, z, lower, upper, cuff) => box(x, y, z, 4, 12, 4, lower) + box(x, y + 12 - cuff, z, 4, cuff, 4, upper);
+  let svg = '';
+  svg += limb(-4, 12, 0, skin, shirt, 5);                            // left arm (behind body side)
+  svg += limb(0, 0, 0, pants, pants, 0) + box(0, 0, 0, 4, 1.5, 4, shoe);
+  svg += limb(4, 0, 0, pants, pants, 0) + box(4, 0, 0, 4, 1.5, 4, shoe);
+  svg += box(0, 12, 0, 8, 12, 4, shirt);                            // body
+  svg += limb(8, 12, 0, skin, shirt, 5);                             // right arm
+  svg += box(0, 24, -2, 8, 8, 8, skin);                              // head (front face 2 px proud of the body)
+  const px = (x, y, w, h, c) => poly([P(x, y, -2), P(x + w, y, -2), P(x + w, y + h, -2), P(x, y + h, -2)], c);
+  svg += px(0, 30, 8, 2, '#8E7FC2');                                 // hair line
+  svg += px(1.4, 27, 1.4, 1.2, '#2A2147') + px(5.2, 27, 1.4, 1.2, '#2A2147');
+  el.innerHTML = `<svg width="300" height="370" viewBox="0 0 300 370" aria-hidden="true">${svg}</svg>`;
+}
+
+function drawAvatar() {
+  const cv = document.getElementById('avatar'); if (!cv) return;
+  const g = cv.getContext('2d'); g.fillStyle = '#C9BFE0'; g.fillRect(0, 0, 8, 8);
+  g.fillStyle = '#5E4BB0'; g.fillRect(0, 0, 8, 2); g.fillStyle = '#2A2147'; g.fillRect(1, 4, 2, 1); g.fillRect(5, 4, 2, 1);
+}
+
+function drawStars() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const svg = document.getElementById('stars'); let html = '';
+  for (let i = 0; i < 46; i++) html += `<circle cx="${(rnd() * 100).toFixed(2)}%" cy="${(rnd() * 100).toFixed(2)}%" r="${(0.5 + rnd() * 0.9).toFixed(2)}" fill="#fff" opacity="${(0.08 + rnd() * 0.25).toFixed(2)}"/>`;
+  svg.innerHTML = html;
+}
+
+function toast() {
+  return state === 'error' ? `<div class="toast" role="status"><i data-lucide="triangle-alert"></i><div><b>Update-Prüfung fehlgeschlagen</b><span>Astra versucht es in 6 Stunden erneut. Du kannst weiterspielen.</span></div></div>` : '';
+}
+
+function render() {
+  document.getElementById('nav').innerHTML = ROUTES.map(navItem).join('');
+  document.querySelector('.sidebar-foot .nav-item').classList.toggle('active', route === 'settings');
+  document.getElementById('topbar').innerHTML = topbar();
+  const r = [...ROUTES, SETTINGS].find(x => x.id === route);
+  const page = document.getElementById('page');
+  page.innerHTML = route === 'profile' ? profilePage() : emptyPage(r);
+  page.style.animation = 'none'; void page.offsetWidth; page.style.animation = '';
+  document.getElementById('news').innerHTML = news();
+  document.getElementById('toast').innerHTML = toast();
+  drawFigure(); drawAvatar();
+  if (window.lucide) lucide.createIcons(); // icons need the CDN; layout still renders offline
+}
+
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-route]');
+  if (nav) { route = nav.dataset.route; menuOpen = false; render(); return; }
+  const st = e.target.closest('[data-state]');
+  if (st) { state = st.dataset.state; menuOpen = false; document.querySelectorAll('[data-state]').forEach(b => b.classList.toggle('on', b === st)); render(); return; }
+  if (e.target.closest('#account') && !e.target.closest('.menu')) { menuOpen = !menuOpen; render(); return; }
+  if (menuOpen) { menuOpen = false; render(); }
+});
+
+drawStars(); render();
+</script>
+</body>
+</html>

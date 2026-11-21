@@ -22,4 +22,15 @@ impl Route {
             Route::Settings => "Einstellungen",
         }
     }
+
+    /// One honest sentence about what this area will do (shown until it exists).
+    pub fn description(self) -> &'static str {
+        match self {
+            Route::Profile => "Hier steht bald dein Minecraft-Skin in 3D.",
+            Route::Mods => "Mods für deine Instanzen finden, installieren und verwalten.",
+            Route::Skins => "Skins hochladen, in 3D ansehen und mit einem Klick wechseln.",
+            Route::Capes => "Deine Capes ansehen und das aktive Cape auswählen.",
+            Route::Settings => "Speicher, Java, Darstellung und Updates an einem Ort.",
+        }
+    }
 }

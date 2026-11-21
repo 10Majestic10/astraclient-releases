@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+# Explicit list: tool output inside crates/ (e.g. graphify-out) must not become a member.
+members = ["crates/astra-core", "crates/astra-app"]
 
 [workspace.package]
 version = "0.1.0"

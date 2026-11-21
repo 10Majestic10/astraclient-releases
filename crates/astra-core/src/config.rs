@@ -27,10 +27,14 @@ impl Default for WindowConfig {
 }
 
 impl WindowConfig {
+    /// Smallest size at which sidebar, stage and news column still fit side by side.
+    pub const MIN_WIDTH: f32 = 1040.0;
+    pub const MIN_HEIGHT: f32 = 640.0;
+
     /// Guards against a tiny or absurd window from a hand-edited or broken file.
     fn sanitized(self) -> Self {
         let ok = |v: f32, min: f32| v.is_finite() && (min..=10_000.0).contains(&v);
-        if ok(self.width, 800.0) && ok(self.height, 560.0) {
+        if ok(self.width, Self::MIN_WIDTH) && ok(self.height, Self::MIN_HEIGHT) {
             self
         } else {
             Self::default()
