@@ -39,11 +39,14 @@ fn main() -> iced::Result {
     // ASTRA_PREVIEW=<signed|loading|error|real>[@<page>], e.g. "signed@profile".
     let preview = std::env::var("ASTRA_PREVIEW").unwrap_or_default();
     let (state, page) = preview.split_once('@').unwrap_or((&preview, ""));
-    let model = Model::preview(state).unwrap_or_default();
+    // Sample data never touches the real account.
+    let preview_model = Model::preview(state);
+    let live = preview_model.is_none();
+    let model = preview_model.unwrap_or_default();
     let route = route::Route::from_label(page).unwrap_or_default();
 
     iced::application(
-        move || app::App::new(config.clone(), paths.clone(), model.clone(), route),
+        move || app::App::new(config.clone(), paths.clone(), model.clone(), route, live),
         app::App::update,
         app::App::view,
     )

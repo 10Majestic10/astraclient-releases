@@ -152,33 +152,33 @@ T13–T16 (signiertes Manifest, `xtask release`, Update-Flow, Rollback) sind ges
 
 ## Phase 7 – Microsoft-Auth
 
-### [ ] T17: OAuth PKCE mit Loopback
+### [x] T17: OAuth PKCE mit Loopback *(Code fertig, echter Login durch Nutzer ausstehend)*
 **Description:** System-Browser öffnen, Loopback-Listener auf `127.0.0.1:<random>`, `state`-Prüfung, Code-Tausch → MSA-Tokens.
 **Acceptance criteria:**
 - [ ] Login im Browser liefert Tokens
-- [ ] Falscher `state` → abgelehnt (Test)
-- [ ] Abbruch im Browser → sauberer UI-Zustand
+- [x] Falscher `state` → abgelehnt (Test)
+- [x] Abbruch im Browser → sauberer UI-Zustand (Abbrechen-Chip, 5-min-Timeout)
 **Verification:** Standard + manueller Login
 **Dependencies:** T01, T06 · **Files:** `crates/astra-core/src/auth/{oauth,loopback}.rs` · **Scope:** M
 
-### [ ] T18: Xbox/XSTS/Minecraft-Kette
+### [x] T18: Xbox/XSTS/Minecraft-Kette *(Capes folgen mit Phase Capes)*
 **Description:** XBL → XSTS → login_with_xbox → entitlements → profile; Fehlercodes auf verständliche Meldungen abbilden.
 **Acceptance criteria:**
 - [ ] Name, UUID, Skin-URL, Capes geladen
-- [ ] Bekannte XSTS-Fehler + fehlender Spielbesitz → klare Meldung
+- [x] Bekannte XSTS-Fehler + fehlender Spielbesitz + fehlende Mojang-Freigabe → klare Meldung
 **Verification:** Unit-Tests mit Fixture-Antworten + echter Login
 **Dependencies:** T17 · **Files:** `crates/astra-core/src/auth/{xbox,minecraft}.rs` · **Scope:** M
 
-### [ ] T19: DPAPI-Token-Speicher, Refresh, Logout
+### [x] T19: DPAPI-Token-Speicher, Refresh, Logout
 **Description:** Refresh-Token per DPAPI verschlüsselt speichern, stiller Refresh beim Start, Logout löscht alles.
 **Acceptance criteria:**
-- [ ] Kein Token im Klartext auf der Platte (grep über Datenordner)
+- [x] Kein Token im Klartext auf der Platte (Test)
 - [ ] Login übersteht Neustart
-- [ ] Abgelaufener Refresh → sauber abgemeldet
+- [x] Abgelaufener Refresh → „Sitzung abgelaufen“, Token gelöscht; offline bleibt der Spieler angemeldet
 **Verification:** Standard + manuell
 **Dependencies:** T18 · **Files:** `crates/astra-core/src/auth/store.rs` · **Scope:** S
 
-### [ ] T20: Account-Bereich in der oberen Leiste + echter Skin
+### [x] T20: Account-Bereich in der oberen Leiste + echter Skin (Avatar = Gesicht des Skins)
 **Description:** Nicht angemeldet: „Mit Microsoft anmelden“. Angemeldet: Avatar, Name, Status, Menü mit Logout. Profile-Ansicht zeigt echten Skin + Nametag.
 **Acceptance criteria:**
 - [ ] Beide Zustände wie abgestimmt

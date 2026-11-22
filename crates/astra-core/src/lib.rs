@@ -1,6 +1,7 @@
 //! Infrastructure for Astra Client that has nothing to do with the UI.
 //! Everything here is usable and testable without a window.
 
+pub mod auth;
 pub mod config;
 pub mod fs;
 pub mod http;

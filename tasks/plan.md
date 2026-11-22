@@ -155,7 +155,7 @@ Gecachter Zustand sofort, Netzwerk danach parallel; Lazy-Loading von Bildern; CP
 | 1 | Workspace-Grundlage | ✅ (CI auf GitHub offen) |
 | 2–4 | Shell, Design-System, Premium-Fundament, Navigation v2, Tastatur-Navigation | ✅ |
 | 5 | 3D-Skin-Rendering (Steve, MSAA, Licht, Drehen per Maus und Pfeiltasten) | ✅ (Idle-Animation bewusst ausgelassen) |
-| 6 | Microsoft-Auth | offen (wartet auf Mojang-Freigabe) |
+| 6 | Microsoft-Auth | Code fertig; echter Login-Test steht aus (Mojang-Freigabe unbekannt) |
 | 7 | Instance-Management | offen |
 | 8 | News über GitHub (Option A) | offen |
 | 9 | Mods / Skins / Capes / Profile-Ausbau | offen |

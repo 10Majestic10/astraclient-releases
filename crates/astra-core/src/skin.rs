@@ -75,17 +75,18 @@ pub fn decode(bytes: &[u8], slim: bool) -> Result<Skin, String> {
     Ok(Skin { rgba, slim })
 }
 
-/// The signed-out default skin: from cache, otherwise downloaded once and cached.
-/// A corrupt cache file is ignored and replaced.
-pub async fn default_skin(cache_dir: &Path) -> Result<Skin, String> {
-    let file = cache_dir.join("skins").join("steve.png");
+/// A skin from Mojang's texture server: from cache, otherwise downloaded once and cached under
+/// its texture hash. A corrupt cache file is ignored and replaced.
+pub async fn fetch(url: &str, slim: bool, cache_dir: &Path) -> Result<Skin, String> {
+    let hash = texture_hash(url).ok_or_else(|| format!("not a Minecraft texture URL: {url}"))?;
+    let file = cache_dir.join("skins").join(format!("{hash}.png"));
     if let Ok(bytes) = std::fs::read(&file)
-        && let Ok(skin) = decode(&bytes, false)
+        && let Ok(skin) = decode(&bytes, slim)
     {
         return Ok(skin);
     }
     let response = crate::http::client()
-        .get(STEVE_URL)
+        .get(format!("https://textures.minecraft.net/texture/{hash}"))
         .send()
         .await
         .and_then(|r| r.error_for_status())
@@ -100,11 +101,21 @@ pub async fn default_skin(cache_dir: &Path) -> Result<Skin, String> {
         .bytes()
         .await
         .map_err(|e| format!("download failed: {e}"))?;
-    let skin = decode(&bytes, false)?;
+    let skin = decode(&bytes, slim)?;
     if let Err(e) = crate::fs::write_atomic(&file, &bytes) {
         tracing::warn!("could not cache skin: {e}");
     }
     Ok(skin)
+}
+
+/// The texture hash, only for Mojang's texture host. Profiles list `http://` URLs; the hash is
+/// re-requested over HTTPS. Hex only, so it is safe as a file name.
+fn texture_hash(url: &str) -> Option<&str> {
+    let hash = url
+        .strip_prefix("https://textures.minecraft.net/texture/")
+        .or_else(|| url.strip_prefix("http://textures.minecraft.net/texture/"))?;
+    (!hash.is_empty() && hash.len() <= 128 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then_some(hash)
 }
 
 /// Legacy 64×32 skins have no separate left arm/leg: Minecraft mirrors the right ones.
@@ -190,6 +201,22 @@ mod tests {
                 .unwrap_err()
                 .contains("too large")
         );
+    }
+
+    #[test]
+    fn only_mojang_texture_urls_are_fetched() {
+        assert_eq!(
+            texture_hash("http://textures.minecraft.net/texture/ab12"),
+            Some("ab12")
+        );
+        assert!(texture_hash(STEVE_URL).is_some());
+        for bad in [
+            "https://evil.example/texture/ab12",
+            "https://textures.minecraft.net/texture/../x",
+            "https://textures.minecraft.net/texture/",
+        ] {
+            assert_eq!(texture_hash(bad), None, "{bad}");
+        }
     }
 
     #[test]

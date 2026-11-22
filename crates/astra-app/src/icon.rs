@@ -36,6 +36,7 @@ icons! {
     CircleAlert => "circle-alert",
     WifiOff => "wifi-off",
     Newspaper => "newspaper",
+    X => "x",
 }
 
 pub fn icon<'a>(icon: Icon, size: f32, color: Color) -> Svg<'a, Theme> {

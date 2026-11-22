@@ -1,4 +1,4 @@
-//! What the UI shows. Real data replaces these as the phases land (auth: 7, instances: 8, news: 9).
+//! What the UI shows. Real data replaces these as the phases land (auth: done, instances, news).
 //! Until then the app shows the honest real state: signed out, no instances, no news.
 
 use iced::Color;
@@ -6,7 +6,10 @@ use iced::Color;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Account {
     SignedOut,
+    /// Restoring the saved sign-in at startup.
     Loading,
+    /// Waiting for the user to finish signing in in the browser.
+    SigningIn,
     SignedIn {
         name: String,
     },

@@ -4,7 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use astra_core::skin::Skin;
+use astra_core::auth::{self, AuthError, Profile, Restored, Session};
+use astra_core::skin::{self as skin_file, Skin};
 use astra_core::{Config, Paths};
 use iced::animation::Easing;
 use iced::widget::{Space, column, container, float, image, mouse_area, row, rule, stack, text};
@@ -78,6 +79,10 @@ pub struct App {
     started: Instant,
     skin: SkinState,
     turn: Turn,
+    /// Real account and data; off for design previews with sample data.
+    live: bool,
+    /// Running browser sign-in, so it can be cancelled.
+    sign_in: Option<iced::task::Handle>,
 }
 
 #[derive(Debug, Clone)]
@@ -105,11 +110,23 @@ pub enum Message {
     CloseRequested,
     ConfigSaved(Result<(), String>),
     SkinLoaded(Result<Arc<Skin>, String>),
+    SignIn,
+    CancelSignIn,
+    SignInDone(Result<Session, AuthError>),
+    Restored(Restored),
+    SignOut,
+    SignedOut(Result<(), String>),
     Key(keyboard::Event),
 }
 
 impl App {
-    pub fn new(config: Config, paths: Paths, model: Model, route: Route) -> (Self, Task<Message>) {
+    pub fn new(
+        config: Config,
+        paths: Paths,
+        model: Model,
+        route: Route,
+        live: bool,
+    ) -> (Self, Task<Message>) {
         let now = Instant::now();
         let animations = platform::system_animations_enabled();
         let mut app = Self {
@@ -128,6 +145,8 @@ impl App {
             skin: SkinState::Loading,
             turn: Turn::at_rest(now),
             model,
+            live,
+            sign_in: None,
         };
         tracing::info!(
             "ui booted in {:?} (animations: {animations})",
@@ -140,13 +159,78 @@ impl App {
         let style_window = window::latest()
             .and_then(window::raw_id::<Message>)
             .map(Message::WindowReady);
-        // Signed out: Steve, from cache or the official texture server (Phase 6 swaps in the player's skin).
-        let cache = app.paths.cache_dir();
-        let load_skin = Task::perform(
-            async move { astra_core::skin::default_skin(&cache).await.map(Arc::new) },
+        // A saved sign-in is restored first; its result decides which skin to load.
+        let first = if live && auth::has_saved(&app.paths.root) {
+            app.model.account = Account::Loading;
+            let root = app.paths.root.clone();
+            Task::perform(async move { auth::restore(&root).await }, Message::Restored)
+        } else {
+            app.load_skin(None)
+        };
+        (app, Task::batch([style_window, first]))
+    }
+
+    /// The player's skin, or Steve when signed out or without a custom skin. Cached on disk.
+    fn load_skin(&self, profile: Option<&Profile>) -> Task<Message> {
+        let cache = self.paths.cache_dir();
+        let (url, slim) = profile
+            .and_then(|p| Some((p.skin_url.clone()?, p.slim)))
+            .unwrap_or_else(|| (skin_file::STEVE_URL.to_owned(), false));
+        Task::perform(
+            async move { skin_file::fetch(&url, slim, &cache).await.map(Arc::new) },
             Message::SkinLoaded,
-        );
-        (app, Task::batch([style_window, load_skin]))
+        )
+    }
+
+    fn signed_in(&mut self, profile: &Profile) -> Task<Message> {
+        self.model.account = Account::SignedIn {
+            name: profile.name.clone(),
+        };
+        self.load_skin(Some(profile))
+    }
+
+    /// Every sign-in problem gets its own explanation and next step.
+    fn auth_error(&mut self, e: &AuthError) -> Task<Message> {
+        let (title, body) = match e {
+            AuthError::Cancelled => (
+                "Anmeldung abgebrochen",
+                "Im Browser kam keine Anmeldung an. Du kannst es jederzeit erneut versuchen.",
+            ),
+            AuthError::Denied => (
+                "Anmeldung abgelehnt",
+                "Astra Client braucht die Xbox-Live-Berechtigung, um dein Minecraft-Profil zu laden.",
+            ),
+            AuthError::Network(_) => (
+                "Keine Verbindung",
+                "Microsoft ist gerade nicht erreichbar. Prüfe deine Internetverbindung.",
+            ),
+            AuthError::NoXboxAccount => (
+                "Kein Xbox-Profil",
+                "Melde dich einmal auf xbox.com an, um ein Xbox-Profil anzulegen, und versuche es dann erneut.",
+            ),
+            AuthError::Child => (
+                "Kinderkonto",
+                "Ein erwachsenes Familienmitglied muss dein Konto zu einer Microsoft-Familie hinzufügen.",
+            ),
+            AuthError::Region => (
+                "Xbox Live nicht verfügbar",
+                "Für dieses Konto ist Xbox Live in deinem Land nicht verfügbar oder eine Altersbestätigung fehlt.",
+            ),
+            AuthError::AppNotApproved => (
+                "Freigabe ausstehend",
+                "Mojang hat Astra Client noch nicht für die Minecraft-Anmeldung freigegeben. Versuche es später erneut.",
+            ),
+            AuthError::NoGame => (
+                "Minecraft nicht gefunden",
+                "Dieses Konto besitzt Minecraft: Java Edition nicht. Melde dich mit dem Konto an, das das Spiel gekauft hat.",
+            ),
+            AuthError::Expired => ("Sitzung abgelaufen", "Bitte melde dich erneut an."),
+            AuthError::Failed(_) => (
+                "Anmeldung fehlgeschlagen",
+                "Etwas ist schiefgelaufen. Details stehen im Protokoll.",
+            ),
+        };
+        self.show_toast(Icon::TriangleAlert, color::WARN, title, body)
     }
 
     fn turn_to(&mut self, to: f32, duration: Duration) {
@@ -271,6 +355,7 @@ impl App {
                 return iced::exit();
             }
             Message::SkinLoaded(Ok(skin)) => {
+                self.avatar = view::topbar::avatar(&skin);
                 self.skin = SkinState::Ready(skin);
                 // Start resting at the intro angle, then sweep to the front.
                 self.turn = Turn {
@@ -289,6 +374,89 @@ impl App {
                 }
             }
             Message::Key(_) => {}
+            Message::SignIn => {
+                self.menu_open = false;
+                if !self.live {
+                    return self.update(Message::Unavailable(
+                        "In der Design-Vorschau ist die Anmeldung aus.",
+                    ));
+                }
+                if let Some(running) = self.sign_in.take() {
+                    running.abort();
+                }
+                self.model.account = Account::SigningIn;
+                let root = self.paths.root.clone();
+                let (task, handle) = Task::perform(
+                    async move { auth::sign_in(&root).await },
+                    Message::SignInDone,
+                )
+                .abortable();
+                self.sign_in = Some(handle);
+                return task;
+            }
+            Message::CancelSignIn => {
+                if let Some(running) = self.sign_in.take() {
+                    running.abort();
+                }
+                if self.model.account == Account::SigningIn {
+                    self.model.account = Account::SignedOut;
+                }
+            }
+            Message::SignInDone(result) => {
+                self.sign_in = None;
+                match result {
+                    Ok(session) => return self.signed_in(&session.profile),
+                    Err(e) => {
+                        tracing::warn!("sign-in failed: {e:?}");
+                        self.model.account = Account::SignedOut;
+                        return self.auth_error(&e);
+                    }
+                }
+            }
+            Message::Restored(Restored::NotSignedIn) => {
+                self.model.account = Account::SignedOut;
+                return self.load_skin(None);
+            }
+            Message::Restored(Restored::Session(session)) => {
+                return self.signed_in(&session.profile);
+            }
+            Message::Restored(Restored::Failed(profile, e)) => {
+                tracing::warn!("silent sign-in failed: {e:?}");
+                let skin = self.load_skin(Some(&profile));
+                let name = profile.name;
+                // Offline: still the same player. Otherwise the session card asks to sign in again.
+                self.model.account = if matches!(e, AuthError::Network(_)) {
+                    Account::SignedIn { name }
+                } else {
+                    Account::Expired { name }
+                };
+                let toast = if e == AuthError::Expired {
+                    Task::none()
+                } else {
+                    self.auth_error(&e)
+                };
+                return Task::batch([skin, toast]);
+            }
+            Message::SignOut => {
+                self.menu_open = false;
+                if !self.live {
+                    return Task::none();
+                }
+                self.model.account = Account::SignedOut;
+                let root = self.paths.root.clone();
+                return Task::batch([
+                    Task::perform(
+                        async move { auth::sign_out(&root).map_err(|e| e.to_string()) },
+                        Message::SignedOut,
+                    ),
+                    self.load_skin(None),
+                ]);
+            }
+            Message::SignedOut(result) => {
+                if let Err(e) = result {
+                    tracing::warn!("could not delete saved sign-in: {e}");
+                }
+            }
         }
         Task::none()
     }
@@ -446,7 +614,7 @@ mod tests {
         let paths = Paths {
             root: std::env::temp_dir().join("astra-app-tests"),
         };
-        App::new(Config::default(), paths, model, Route::default()).0
+        App::new(Config::default(), paths, model, Route::default(), false).0
     }
 
     #[test]
@@ -525,6 +693,55 @@ mod tests {
         assert_eq!(app.toast.as_ref().map(|t| t.body), Some("y"));
         let _ = app.update(Message::DismissToast(2));
         assert!(app.toast.is_none());
+    }
+
+    fn profile() -> Profile {
+        Profile {
+            id: "abc".into(),
+            name: "Tester".into(),
+            skin_url: None,
+            slim: false,
+        }
+    }
+
+    #[test]
+    fn failed_silent_sign_in_keeps_the_player_when_offline_only() {
+        let mut app = app(Model::default());
+        let _ = app.update(Message::Restored(Restored::Failed(
+            profile(),
+            AuthError::Network("offline".into()),
+        )));
+        assert_eq!(
+            app.model.account,
+            Account::SignedIn {
+                name: "Tester".into()
+            }
+        );
+        let _ = app.update(Message::Restored(Restored::Failed(
+            profile(),
+            AuthError::Expired,
+        )));
+        assert_eq!(
+            app.model.account,
+            Account::Expired {
+                name: "Tester".into()
+            }
+        );
+        assert!(app.toast.is_none() || app.toast.as_ref().unwrap().title == "Keine Verbindung");
+    }
+
+    #[test]
+    fn sign_in_errors_explain_themselves_and_cancel_returns_to_signed_out() {
+        let mut app = app(Model::default());
+        app.model.account = Account::SigningIn;
+        let _ = app.update(Message::CancelSignIn);
+        assert_eq!(app.model.account, Account::SignedOut);
+        let _ = app.update(Message::SignInDone(Err(AuthError::AppNotApproved)));
+        assert_eq!(app.model.account, Account::SignedOut);
+        assert_eq!(
+            app.toast.as_ref().map(|t| t.title),
+            Some("Freigabe ausstehend")
+        );
     }
 
     #[test]

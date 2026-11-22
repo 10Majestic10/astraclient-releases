@@ -6,6 +6,7 @@ use crate::icon::{Icon, icon};
 use crate::model::{Account, Model};
 use crate::theme::{self, color, layout, size, space};
 use crate::widget;
+use astra_core::skin::Skin;
 
 /// Global bar: background activity and the account. Instances live on Profile, not here.
 pub fn view<'a>(model: &'a Model, avatar: &'a image::Handle, pulse: f32) -> Element<'a, Message> {
@@ -64,9 +65,26 @@ fn account<'a>(
             .height(layout::CHIP_HEIGHT)
             .padding([0.0, space::LG])
             .style(theme::chip(true))
-            .on_press(Message::Unavailable(
-                "Die Microsoft-Anmeldung wird gerade entwickelt.",
-            ))
+            .on_press(Message::SignIn)
+            .into();
+        }
+        // The browser has the user's attention; this chip only says so and offers a way out.
+        Account::SigningIn => {
+            return button(
+                row![
+                    text("Anmeldung im Browser …")
+                        .size(size::SMALL)
+                        .color(color::TEXT_SECONDARY),
+                    icon(Icon::X, size::ICON, color::TEXT_MUTED),
+                ]
+                .spacing(space::SM)
+                .height(Fill)
+                .align_y(Center),
+            )
+            .height(layout::CHIP_HEIGHT)
+            .padding([0.0, space::LG])
+            .style(theme::chip(false))
+            .on_press(Message::CancelSignIn)
             .into();
         }
         Account::Loading => {
@@ -174,11 +192,7 @@ pub fn account_menu<'a>() -> Element<'a, Message> {
             Message::Navigate(crate::route::Route::Skins)
         ),
         container(iced::widget::rule::horizontal(1).style(theme::hairline)).padding([6.0, 4.0]),
-        item(
-            Icon::LogOut,
-            "Abmelden",
-            Message::Unavailable("Die Microsoft-Anmeldung wird gerade entwickelt.")
-        ),
+        item(Icon::LogOut, "Abmelden", Message::SignOut),
     ])
     .width(220)
     .padding(6)
@@ -186,7 +200,23 @@ pub fn account_menu<'a>() -> Element<'a, Message> {
     .into()
 }
 
-/// 8×8 pixel head for the avatar until real skins load (Phase 7).
+/// The face of a skin (8×8, hat layer on top), shown as the account avatar.
+pub fn avatar(skin: &Skin) -> image::Handle {
+    let pixel = |x: usize, y: usize| {
+        let i = (y * 64 + x) * 4;
+        &skin.rgba[i..i + 4]
+    };
+    let mut px = Vec::with_capacity(8 * 8 * 4);
+    for y in 8..16 {
+        for x in 8..16 {
+            let hat = pixel(x + 32, y);
+            px.extend_from_slice(if hat[3] > 0 { hat } else { pixel(x, y) });
+        }
+    }
+    image::Handle::from_rgba(8, 8, px)
+}
+
+/// 8×8 pixel head for the avatar until the skin has loaded.
 pub fn placeholder_avatar() -> image::Handle {
     let (skin, hair, eye) = (
         [0xC9, 0xBF, 0xE0, 0xFF],

@@ -28,7 +28,7 @@ pub fn view<'a>(
 ) -> Element<'a, Message> {
     let name = match &model.account {
         Account::SignedIn { name } | Account::Expired { name } => Some(name.as_str()),
-        Account::SignedOut | Account::Loading => None,
+        Account::SignedOut | Account::Loading | Account::SigningIn => None,
     };
     let loading = model.account == Account::Loading;
 
@@ -85,18 +85,20 @@ pub fn view<'a>(
             (Account::SignedOut, _) => (
                 Some(Icon::LogIn),
                 "Anmelden, um zu spielen",
-                Some(Message::Unavailable(
-                    "Die Microsoft-Anmeldung wird gerade entwickelt.",
-                )),
+                Some(Message::SignIn),
                 "Mit deinem Microsoft-Konto, das Minecraft besitzt".into(),
+            ),
+            (Account::SigningIn, _) => (
+                None,
+                "Anmeldung läuft …",
+                None,
+                "Schließe die Anmeldung in deinem Browser ab".into(),
             ),
             // One primary action: with an expired session, signing in again is the only useful step.
             (Account::Expired { .. }, i) => (
                 Some(Icon::LogIn),
                 "Erneut anmelden",
-                Some(Message::Unavailable(
-                    "Die Microsoft-Anmeldung wird gerade entwickelt.",
-                )),
+                Some(Message::SignIn),
                 i.map(instance_meta).unwrap_or_default(),
             ),
             // Instances are created on Profile only; Start just points there.
