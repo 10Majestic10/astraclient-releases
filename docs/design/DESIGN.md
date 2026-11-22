@@ -163,7 +163,7 @@ Animiert werden nur Deckkraft, Farbe und Versatz. Frames werden nur angefordert,
 | `Skeleton` | Zeile · Block · Avatar, Shimmer | News, Account, Instanzen |
 | `Menu` | Account-Menü (Profil, Abmelden – getrennt, Abmelden zuletzt) | Account-Chip |
 | `Tooltip` | Icon-Buttons ohne Text | „+“, Optionen |
-| `Toast` | info · success · error; 4 s, nicht fokusstehlend; **unten rechts über der News-Spalte** (nie über Skin, Nametag oder Inline-Fehlern) | Update fertig, Fehler im Hintergrund |
+| `Toast` | info · success · error; 4 s, nicht fokusstehlend; **unten rechts über der News-Spalte** (nie über Skin, Nametag oder Inline-Fehlern) | Skin gespeichert, Fehler im Hintergrund |
 | `EmptyState` | Icon im Kreis, Titel, Satz, optional Aktion | Bereiche ohne Inhalt |
 | `Dialog` | Login-Ablauf, Bestätigungen | Phase 7 |
 | `Toggle` | an/aus mit Label | Einstellungen |

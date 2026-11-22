@@ -29,7 +29,6 @@ icons! {
     Plus => "plus",
     Play => "play",
     ChevronDown => "chevron-down",
-    CircleCheck => "circle-check",
     LogIn => "log-in",
     LogOut => "log-out",
     Refresh => "refresh-cw",

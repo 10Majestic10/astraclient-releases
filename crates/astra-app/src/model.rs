@@ -130,8 +130,8 @@ impl Model {
                 instances: Instances::Ready(instances),
                 news: News::Failed,
                 background_error: Some((
-                    "Update-Prüfung fehlgeschlagen",
-                    "Astra versucht es in 6 Stunden erneut. Du kannst weiterspielen.",
+                    "Skin konnte nicht geladen werden",
+                    "Es wird der zuletzt gespeicherte Skin angezeigt. Du kannst weiterspielen.",
                 )),
                 ..base
             }),
@@ -167,7 +167,7 @@ fn sample_news() -> Vec<NewsItem> {
         },
         NewsItem {
             tag: None,
-            title: "Beispiel: Wartung am Update-Server",
+            title: "Beispiel: Geplante Server-Wartung",
             excerpt: "",
             date: "12. Nov.",
             art: [

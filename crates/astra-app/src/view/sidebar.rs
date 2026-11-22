@@ -22,7 +22,8 @@ pub fn view<'a>(active: Route, enter: f32) -> Element<'a, Message> {
 
     let version = container(
         row![
-            icon(Icon::CircleCheck, 16.0, color::OK),
+            // Brand mark, not a status icon: there is no update check, so nothing to report.
+            logo(14.0),
             column![
                 text(format!("Version {}", env!("CARGO_PKG_VERSION")))
                     .size(size::SMALL)

@@ -3,9 +3,9 @@ use std::path::PathBuf;
 
 /// Where Astra keeps its data.
 ///
-/// Data lives in `%LOCALAPPDATA%\AstraClient`. The Velopack install must use a *different*
-/// folder (packId `Astra` → `%LOCALAPPDATA%\Astra`), because uninstalling deletes the install
-/// folder and must never take the user's instances and worlds with it.
+/// Data lives in `%LOCALAPPDATA%\AstraClient`. The program itself must be installed or unpacked
+/// into a *different* folder, because deleting or uninstalling the program folder must never
+/// take the user's instances and worlds with it.
 #[derive(Debug, Clone)]
 pub struct Paths {
     pub root: PathBuf,

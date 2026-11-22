@@ -282,7 +282,7 @@ const art = (a, b, c) => `background:
 const NEWS = [
   { tag: 'Update', title: 'Beispiel: Astra Client 0.2 bringt Skin-Vorschau in 3D', text: 'So sieht eine Feature-Meldung aus: Bild, Tag, Titel, zwei Zeilen Auszug und Datum.', date: '21. Nov.', img: art('#8b6cf0', '#3fb5a3', '#2a1b5c') },
   { title: 'Beispiel: Neue Instanz-Vorlagen', date: '18. Nov.', img: art('#e9c77b', '#7c3aed', '#3a2563') },
-  { title: 'Beispiel: Wartung am Update-Server', date: '12. Nov.', img: art('#6dd3c0', '#a78bfa', '#1e2c52') },
+  { title: 'Beispiel: Geplante Server-Wartung', date: '12. Nov.', img: art('#6dd3c0', '#a78bfa', '#1e2c52') },
   { title: 'Beispiel: Tipps für bessere FPS', date: '4. Nov.', img: art('#c4b5fd', '#e8a0bf', '#2b1a48') },
 ];
 
@@ -408,7 +408,7 @@ function drawStars() {
 }
 
 function toast() {
-  return state === 'error' ? `<div class="toast" role="status"><i data-lucide="triangle-alert"></i><div><b>Update-Prüfung fehlgeschlagen</b><span>Astra versucht es in 6 Stunden erneut. Du kannst weiterspielen.</span></div></div>` : '';
+  return state === 'error' ? `<div class="toast" role="status"><i data-lucide="triangle-alert"></i><div><b>Skin konnte nicht geladen werden</b><span>Es wird der zuletzt gespeicherte Skin angezeigt. Du kannst weiterspielen.</span></div></div>` : '';
 }
 
 function render() {

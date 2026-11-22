@@ -24,23 +24,16 @@ Standard-Verifikation (gilt für jede Code-Aufgabe zusätzlich): `cargo fmt --ch
 **Verification:** `cargo run -p spike-iced-shader`, Task-Manager prüfen
 **Dependencies:** None · **Files:** `spikes/iced-shader/*` · **Scope:** S
 
-### [x] T03: Spike Velopack + Ed25519-Manifest — ✅ bestanden, siehe `spikes/velopack/NOTES.md`
-**Description:** Minimal-App mit Velopack; eigenes signiertes Manifest wird vor der Übergabe an Velopack geprüft; Quelle GitHub Releases (Test-Repo).
-**Acceptance criteria:**
-- [ ] Gültiges Update 0.0.1 → 0.0.2 wird angewendet und neu gestartet
-- [ ] Manipuliertes Manifest / falscher Hash / niedrigere Version werden abgelehnt
-- [ ] Entscheidung Velopack vs. eigener Updater in `spikes/velopack/NOTES.md`
-**Verification:** Drei Szenarien manuell durchspielen
-**Dependencies:** None · **Files:** `spikes/velopack/*` · **Scope:** M
+### [–] T03: Spike Velopack — **entfernt** (2026-11-22: kein Auto-Update-System). Code bleibt in der Git-Historie (Commit `860d3f2`).
 
 ### Checkpoint Phase 0
-- [ ] Framework (iced/Slint) und Updater (Velopack/eigen) mit Nutzer bestätigt
+- [x] Framework iced bestätigt
 
 ---
 
 ## Phase 1 – Workspace-Grundlage
 
-### [x] T04: Cargo Workspace anlegen — ✅ build/clippy/test/deny grün. **Abweichung:** nur `astra-core` + `astra-app` angelegt; `astra-render`, `astra-mc`, `astra-protocol`, `astra-server`, `xtask` entstehen mit ihrer Phase (keine leeren Crates). `astra-updater` entfällt (T03).
+### [x] T04: Cargo Workspace anlegen — ✅ build/clippy/test/deny grün. **Abweichung:** nur `astra-core` + `astra-app` angelegt; `astra-render`, `astra-mc` entstehen mit ihrer Phase (keine leeren Crates). `astra-updater`, `xtask`, `astra-protocol` entfallen mit dem Auto-Update-System; `astra-server` nur bei News-Option B.
 **Description:** Workspace mit `astra-app`, `astra-render`, `astra-mc`, `astra-core`, `astra-protocol`, `astra-server`, `xtask` (+ `astra-updater` nur falls T03 es verlangt). Toolchain gepinnt, Workspace-Lints, Release-Profil, `deny.toml`.
 **Acceptance criteria:**
 - [ ] `cargo build --workspace` grün
@@ -164,40 +157,8 @@ Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s 
 
 ---
 
-## Phase 6 – Update-System
-
-### [ ] T13: Update-Manifest und Signaturprüfung (`astra-protocol`)
-**Description:** Manifest-Typen (version, channel, target, artifacts[full|delta], sha256, size, notes, published_at) + Ed25519-Verifikation gegen Key-Liste.
-**Acceptance criteria:**
-- [ ] Tests: gültig ✓, manipuliert ✗, falscher Key ✗, Downgrade ✗
-**Verification:** `cargo test -p astra-protocol`
-**Dependencies:** T04 · **Files:** `crates/astra-protocol/src/{update,sign}.rs` · **Scope:** S
-
-### [ ] T14: `xtask release`
-**Description:** Release-Build, Velopack-Paket, Manifest erzeugen + offline signieren, Upload zu GitHub Releases (öffentliches Release-Repo).
-**Acceptance criteria:**
-- [ ] Ein Befehl erzeugt und veröffentlicht ein Release
-- [ ] Private Key wird nie ins Repo geschrieben (`.gitignore`, Pfad per Env)
-**Verification:** Test-Release im Release-Repo
-**Dependencies:** T13 · **Files:** `xtask/src/*` · **Scope:** M
-
-### [ ] T15: Update-Flow im Client
-**Description:** Check 5 s nach Start + alle 6 h, Manifest-Verifikation, Hintergrund-Download mit Fortschritt, SHA-256-Prüfung, dezenter Hinweis mit Release Notes, „Neu starten“ → Velopack apply.
-**Acceptance criteria:**
-- [ ] UI bleibt während Download flüssig (kein Frame > 16 ms spürbar)
-- [ ] Ungültiges Manifest → kein Download, Log-Eintrag
-**Verification:** Update 0.1.0 → 0.1.1 aus echtem Release
-**Dependencies:** T14, T07 · **Files:** `crates/astra-core/src/update.rs`, `crates/astra-app/src/views/update_banner.rs` · **Scope:** M
-
-### [ ] T16: Healthy-Marker und Rollback
-**Description:** Neue Version schreibt nach erfolgreichem Start einen healthy-Marker; fehlt er, Rückkehr zur vorigen Version.
-**Acceptance criteria:**
-- [ ] Absichtlich crashender Build wird automatisch zurückgerollt
-**Verification:** Manueller Test mit Crash-Build
-**Dependencies:** T15 · **Files:** `crates/astra-app/src/main.rs` (+ `crates/astra-updater/*` bei Fallback) · **Scope:** S
-
-### Checkpoint Phase 6
-- [ ] Erster interner Testbuild installiert, Update + Rollback funktionieren · Review mit Nutzer
+## ~~Phase 6 – Update-System~~ — entfällt (2026-11-22)
+T13–T16 (signiertes Manifest, `xtask release`, Update-Flow, Rollback) sind gestrichen. Client-Versionen werden manuell über GitHub Releases verteilt (T38).
 
 ---
 
@@ -280,32 +241,21 @@ Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s 
 
 ---
 
-## Phase 9 – News + Admin
+## Phase 9 – News + Admin (Option A gewählt: GitHub, kein eigener Server – siehe plan.md §8)
 
-### [ ] T25: `astra-server` Grundgerüst + öffentliche News-API
-**Description:** axum + SQLite (sqlx-Migrationen), `GET /v1/news` (nur veröffentlicht, ETag, Cache-Control), DTOs aus `astra-protocol`.
+### [ ] T25: News-Repo und Format *(Nutzer legt privates Repo `astraclient-news` an)*
+**Description:** Eine Markdown-Datei pro News mit Kopfdaten (`title`, `publish_at`, `status: draft|published|retracted`, optional `image`); Bildordner; Beispiel-News; Kurzanleitung für Admins (Erstellen, Bearbeiten, Löschen, Veröffentlichen, Zurückziehen im GitHub-Web-Editor).
 **Acceptance criteria:**
-- [ ] Entwürfe/zurückgezogene/zukünftige News nie öffentlich (Test)
-- [ ] `If-None-Match` → 304 (Test)
-**Verification:** `cargo test -p astra-server`
-**Dependencies:** T04 · **Files:** `crates/astra-server/src/{main,db,news_api}.rs`, `crates/astra-server/migrations/*` · **Scope:** M
+- [ ] Ein Admin kann ohne Claude Code und ohne Client eine News anlegen und zurückziehen
+- [ ] Repo privat, 2FA und Branch-Schutz aktiv
+**Dependencies:** None · **Files:** (News-Repo) `news/*.md`, `README.md` · **Scope:** S
 
-### [ ] T26: Admin-Login und News-CRUD
-**Description:** `create-admin`-CLI, argon2, Session-Cookie, CSRF, Rate-Limit; Admin-Seiten (askama): Erstellen, Bearbeiten, Löschen, Veröffentlichen, Zurückziehen, Datum, Bild-Upload (Magic Bytes, Limit, WebP-Re-Encode).
+### [ ] T26: Build-Action: prüfen + `news.json` veröffentlichen
+**Description:** GitHub Action bei Push und stündlich: validiert jede Datei (Pflichtfelder, Datum, Status, Bildtyp ≤ 1 MB), baut `news.json` nur aus `published` mit `publish_at <= jetzt`, veröffentlicht mit Bildern auf GitHub Pages.
 **Acceptance criteria:**
-- [ ] Jeder Admin-Endpoint ohne gültige Admin-Session → 401/403 (Test pro Route)
-- [ ] Fehlendes CSRF-Token → abgelehnt (Test)
-- [ ] Nicht-Bild-Upload → abgelehnt (Test)
-**Verification:** `cargo test -p astra-server` + manueller Durchlauf
-**Dependencies:** T25 · **Files:** `crates/astra-server/src/{auth,admin,upload}.rs`, `crates/astra-server/templates/*` · **Scope:** L → bei Umsetzung in Login / CRUD / Upload teilen
-
-### [ ] T27: Deployment auf Oracle Always Free
-**Description:** Cross-Build aarch64, Setup-Skript (Nutzer, systemd, Caddy, DuckDNS, Firewall, SSH key-only, Auto-Updates), tägliches Backup in Oracle Object Storage.
-**Acceptance criteria:**
-- [ ] `https://<name>.duckdns.org/v1/news` erreichbar mit gültigem Zertifikat
-- [ ] Wiederherstellung aus Backup getestet
-**Verification:** curl + Restore-Test
-**Dependencies:** T26 · **Files:** `deploy/*` · **Scope:** M
+- [ ] Entwürfe, zurückgezogene und zukünftige News erscheinen nie in `news.json` (Test mit Beispieldateien)
+- [ ] Ungültige Datei → Build rot, bisherige `news.json` bleibt online
+**Dependencies:** T25 · **Files:** (News-Repo) `.github/workflows/publish.yml`, Build-Skript · **Scope:** M
 
 ### [ ] T28: News-Panel im Client
 **Description:** Rechte Spalte mit Karten (Bild lazy, Titel, Datum), Detailansicht, Cache + Revalidierung; Markdown ohne Roh-HTML; Links nur nach Bestätigung.
@@ -313,7 +263,7 @@ Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s 
 - [ ] Offline → gecachte News, kein Fehler-Popup
 - [ ] Admin veröffentlicht → erscheint nach Neustart/Refresh im Client
 **Verification:** Manuell end-to-end
-**Dependencies:** T27, T07 · **Files:** `crates/astra-core/src/news.rs`, `crates/astra-app/src/views/news.rs` · **Scope:** M
+**Dependencies:** T26, T07 · **Files:** `crates/astra-core/src/news.rs`, `crates/astra-app/src/view/news.rs` · **Scope:** M
 
 ### Checkpoint Phase 9
 - [ ] News-Workflow end-to-end · Review mit Nutzer
@@ -355,13 +305,13 @@ Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s 
 ## Phase 12 – Testing / Security / Release
 
 ### [ ] T36: Fuzzing der Parser
-**Acceptance criteria:** [ ] Fuzz-Targets für Versions-JSON, Update-Manifest, Archiv-Pfade; 1 h ohne Crash · **Dependencies:** T22, T13 · **Scope:** S
+**Acceptance criteria:** [ ] Fuzz-Targets für Versions-JSON, `news.json`, Archiv-Pfade; 1 h ohne Crash · **Dependencies:** T22, T28 · **Scope:** S
 
 ### [ ] T37: Security-Review
-**Acceptance criteria:** [ ] Review von Auth, Token-Speicher, Updater, Admin; alle kritischen Funde behoben · **Dependencies:** T35 · **Scope:** M
+**Acceptance criteria:** [ ] Review von Auth, Token-Speicher, News-Verarbeitung, Rechten im News-Repo; alle kritischen Funde behoben · **Dependencies:** T35 · **Scope:** M
 
-### [ ] T38: Beta-Channel und Release 1.0
-**Acceptance criteria:** [ ] Beta an Tester, Feedback eingearbeitet; Stable 1.0 veröffentlicht; Download-Seite mit SmartScreen-Hinweis · **Dependencies:** T37 · **Scope:** M
+### [ ] T38: Release 1.0 (manuelle Verteilung)
+**Acceptance criteria:** [ ] Release-Build als ZIP/Installer in GitHub Releases mit SHA-256 in den Release Notes; Installation in einen anderen Ordner als die Nutzerdaten; Download-Seite mit SmartScreen-Hinweis; Testversion an Tester · **Dependencies:** T37 · **Scope:** M
 
 ### Checkpoint: Complete
 - [ ] Alle Akzeptanzkriterien erfüllt · Release 1.0 freigegeben
