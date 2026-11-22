@@ -6,6 +6,8 @@ mod icon;
 mod model;
 mod platform;
 mod route;
+mod shortcuts;
+mod skin;
 mod theme;
 mod view;
 mod widget;

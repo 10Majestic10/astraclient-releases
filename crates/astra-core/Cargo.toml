@@ -1,6 +1,6 @@
 [package]
 name = "astra-core"
-description = "Infrastructure shared by the client: paths, config, logging (later: HTTP, downloads, auth, news, updates)."
+description = "Infrastructure shared by the client: paths, config, logging, HTTP, skins (later: downloads, auth, news)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,10 @@ toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
+# HTTPS with rustls + the Windows certificate store; first network feature (skins), later Mojang APIs and news.
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+# Already in the tree via iced; decodes skin PNGs.
+png = "0.17"
 
 [lints]
 workspace = true

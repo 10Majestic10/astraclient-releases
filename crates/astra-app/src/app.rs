@@ -1,18 +1,64 @@
 //! Application state, messages and the window layout.
 //! Rule: `update` and `view` never touch disk or network; I/O runs in `Task`s on the executor.
 
-use std::time::Instant;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use astra_core::skin::Skin;
 use astra_core::{Config, Paths};
 use iced::animation::Easing;
 use iced::widget::{Space, column, container, float, image, mouse_area, row, rule, stack, text};
-use iced::{Animation, Color, Element, Fill, Size, Subscription, Task, Theme, Vector, window};
+use iced::{
+    Animation, Color, Element, Fill, Size, Subscription, Task, Theme, Vector, keyboard, window,
+};
 
 use crate::icon::{Icon, icon};
 use crate::model::{Account, Instances, Model, News};
 use crate::route::Route;
+use crate::shortcuts::{self, Shortcut};
+use crate::skin::SkinState;
 use crate::theme::{self, color, layout, motion, size, space};
 use crate::{platform, view};
+
+/// One arrow-key step turns the model by 30°.
+const TURN_STEP: f32 = std::f32::consts::PI / 6.0;
+/// The model sweeps in from this angle once the skin has loaded.
+const INTRO_TURN: f32 = -0.6;
+const INTRO: Duration = Duration::from_millis(900);
+
+/// Extra rotation of the 3D model, eased (ease-out cubic) from `from` to `to`.
+#[derive(Debug, Clone, Copy)]
+struct Turn {
+    from: f32,
+    to: f32,
+    start: Instant,
+    duration: Duration,
+}
+
+impl Turn {
+    fn at_rest(now: Instant) -> Self {
+        Self {
+            from: 0.0,
+            to: 0.0,
+            start: now,
+            duration: Duration::ZERO,
+        }
+    }
+
+    fn value(&self, now: Instant) -> f32 {
+        if self.duration.is_zero() {
+            return self.to;
+        }
+        let t = (now.saturating_duration_since(self.start).as_secs_f32()
+            / self.duration.as_secs_f32())
+        .min(1.0);
+        self.from + (self.to - self.from) * (1.0 - (1.0 - t).powi(3))
+    }
+
+    fn moving(&self, now: Instant) -> bool {
+        now < self.start + self.duration
+    }
+}
 
 pub struct App {
     route: Route,
@@ -30,6 +76,8 @@ pub struct App {
     animations: bool,
     now: Instant,
     started: Instant,
+    skin: SkinState,
+    turn: Turn,
 }
 
 #[derive(Debug, Clone)]
@@ -56,6 +104,8 @@ pub enum Message {
     WindowResized(Size),
     CloseRequested,
     ConfigSaved(Result<(), String>),
+    SkinLoaded(Result<Arc<Skin>, String>),
+    Key(keyboard::Event),
 }
 
 impl App {
@@ -75,6 +125,8 @@ impl App {
             animations,
             now,
             started: now,
+            skin: SkinState::Loading,
+            turn: Turn::at_rest(now),
             model,
         };
         tracing::info!(
@@ -88,7 +140,51 @@ impl App {
         let style_window = window::latest()
             .and_then(window::raw_id::<Message>)
             .map(Message::WindowReady);
-        (app, style_window)
+        // Signed out: Steve, from cache or the official texture server (Phase 6 swaps in the player's skin).
+        let cache = app.paths.cache_dir();
+        let load_skin = Task::perform(
+            async move { astra_core::skin::default_skin(&cache).await.map(Arc::new) },
+            Message::SkinLoaded,
+        );
+        (app, Task::batch([style_window, load_skin]))
+    }
+
+    fn turn_to(&mut self, to: f32, duration: Duration) {
+        let now = Instant::now();
+        self.now = now;
+        let from = self.turn.value(now);
+        let duration = if self.animations {
+            duration
+        } else {
+            Duration::ZERO
+        };
+        self.turn = Turn {
+            from,
+            to,
+            start: now,
+            duration,
+        };
+    }
+
+    fn shortcut(&mut self, shortcut: Shortcut) -> Task<Message> {
+        match shortcut {
+            Shortcut::Go(route) => self.update(Message::Navigate(route)),
+            Shortcut::Next => self.update(Message::Navigate(shortcuts::step(self.route, true))),
+            Shortcut::Previous => {
+                self.update(Message::Navigate(shortcuts::step(self.route, false)))
+            }
+            Shortcut::Turn(direction) => {
+                if self.route == Route::Start && matches!(self.skin, SkinState::Ready(_)) {
+                    self.turn_to(self.turn.to + direction * TURN_STEP, motion::SLOW);
+                }
+                Task::none()
+            }
+            Shortcut::Escape => {
+                self.menu_open = false;
+                self.toast = None;
+                Task::none()
+            }
+        }
     }
 
     fn show_toast(
@@ -174,6 +270,25 @@ impl App {
                 tracing::info!("exiting");
                 return iced::exit();
             }
+            Message::SkinLoaded(Ok(skin)) => {
+                self.skin = SkinState::Ready(skin);
+                // Start resting at the intro angle, then sweep to the front.
+                self.turn = Turn {
+                    to: INTRO_TURN,
+                    ..Turn::at_rest(Instant::now())
+                };
+                self.turn_to(0.0, INTRO);
+            }
+            Message::SkinLoaded(Err(e)) => {
+                tracing::warn!("skin unavailable: {e}");
+                self.skin = SkinState::Unavailable;
+            }
+            Message::Key(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
+                if let Some(s) = shortcuts::shortcut(&key, modifiers) {
+                    return self.shortcut(s);
+                }
+            }
+            Message::Key(_) => {}
         }
         Task::none()
     }
@@ -195,13 +310,15 @@ impl App {
         self.animations
             && (self.page_enter.is_animating(self.now)
                 || self.is_loading()
-                || self.toast_entering())
+                || self.toast_entering()
+                || self.turn.moving(self.now))
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
         let mut subs = vec![
             window::resize_events().map(|(_, size)| Message::WindowResized(size)),
             window::close_requests().map(|_| Message::CloseRequested),
+            keyboard::listen().map(Message::Key),
         ];
         if self.is_animating() {
             subs.push(window::frames().map(Message::Frame));
@@ -228,7 +345,13 @@ impl App {
 
         // One page per route; each page is built in exactly one place.
         let page = match self.route {
-            Route::Start => container(view::start::view(&self.model, pulse)).center(Fill),
+            Route::Start => container(view::start::view(
+                &self.model,
+                &self.skin,
+                self.turn.value(self.now),
+                pulse,
+            ))
+            .center(Fill),
             // A content page: reads top-down instead of being centred.
             Route::Profile => container(view::profile::view(&self.model, pulse))
                 .width(Fill)

@@ -2,18 +2,30 @@
 //! (rendered by `App` for this route only). Instances are chosen on Profile; Start only shows
 //! which one is selected and never offers to create one.
 
+use std::sync::Arc;
+
 use iced::widget::canvas::{self, Frame, Path};
-use iced::widget::{Space, canvas as canvas_widget, column, container, row, text};
+use iced::widget::{Space, canvas as canvas_widget, column, container, row, shader, stack, text};
 use iced::{Center, Color, Element, Point, Rectangle, Renderer, Theme, mouse};
 
 use crate::app::Message;
 use crate::icon::{Icon, icon};
 use crate::model::{Account, Model};
 use crate::route::Route;
+use crate::skin::{SkinState, SkinView};
 use crate::theme::{self, color, layout, size, space};
 use crate::widget;
 
-pub fn view<'a>(model: &'a Model, pulse: f32) -> Element<'a, Message> {
+const FIGURE_WIDTH: f32 = 300.0;
+const FIGURE_HEIGHT: f32 = 370.0;
+
+/// `turn` is the app-driven extra rotation (intro sweep, arrow keys).
+pub fn view<'a>(
+    model: &'a Model,
+    skin: &'a SkinState,
+    turn: f32,
+    pulse: f32,
+) -> Element<'a, Message> {
     let name = match &model.account {
         Account::SignedIn { name } | Account::Expired { name } => Some(name.as_str()),
         Account::SignedOut | Account::Loading => None,
@@ -34,13 +46,32 @@ pub fn view<'a>(model: &'a Model, pulse: f32) -> Element<'a, Message> {
         None if loading => widget::skeleton(120, 32, 6.0, pulse),
         None => Space::new().height(32).into(),
     };
-    let figure: Element<'a, Message> = if loading {
-        container(widget::skeleton(150, 330, 24.0, pulse))
-            .center_x(300)
-            .align_bottom(370)
-            .into()
-    } else {
-        canvas_widget(Figure).width(300).height(370).into()
+    // The hint doubles as the non-drag alternative WCAG asks for (arrow keys turn the model).
+    let (figure, hint): (Element<'a, Message>, &str) = match skin {
+        _ if loading => (skeleton_figure(pulse), ""),
+        SkinState::Loading => (skeleton_figure(pulse), "Skin wird geladen …"),
+        SkinState::Ready(skin) => (
+            stack![
+                canvas_widget(Figure { body: false })
+                    .width(FIGURE_WIDTH)
+                    .height(FIGURE_HEIGHT),
+                shader(SkinView {
+                    skin: Arc::clone(skin),
+                    turn
+                })
+                .width(FIGURE_WIDTH)
+                .height(FIGURE_HEIGHT),
+            ]
+            .into(),
+            "Ziehen oder ← → zum Drehen",
+        ),
+        SkinState::Unavailable => (
+            canvas_widget(Figure { body: true })
+                .width(FIGURE_WIDTH)
+                .height(FIGURE_HEIGHT)
+                .into(),
+            "Skin wird geladen, sobald eine Verbindung besteht",
+        ),
     };
 
     let (cta_icon, cta, action, meta): (Option<Icon>, &str, Option<Message>, String) =
@@ -94,9 +125,7 @@ pub fn view<'a>(model: &'a Model, pulse: f32) -> Element<'a, Message> {
         Space::new().height(space::LG),
         figure,
         // Secondary, not muted: muted text is too weak directly on the stage light (theme tests).
-        text("Platzhalter – dein 3D-Skin folgt")
-            .size(size::CAPTION)
-            .color(color::TEXT_SECONDARY),
+        text(hint).size(size::CAPTION).color(color::TEXT_SECONDARY),
         Space::new().height(28),
         container(play)
             .width(iced::Length::Shrink)
@@ -129,12 +158,34 @@ pub fn view<'a>(model: &'a Model, pulse: f32) -> Element<'a, Message> {
     hero.into()
 }
 
+fn skeleton_figure<'a>(pulse: f32) -> Element<'a, Message> {
+    container(widget::skeleton(150, 330, 24.0, pulse))
+        .center_x(FIGURE_WIDTH)
+        .align_bottom(FIGURE_HEIGHT)
+        .into()
+}
+
 fn instance_meta(i: &crate::model::Instance) -> String {
     format!("{}  ·  {} {}", i.name, i.loader, i.version)
 }
 
-/// Neutral blocky figure in 3/4 view (not a Mojang skin): stands in until the 3D renderer (Phase 5).
-struct Figure;
+/// Soft floor shadow, plus (when `body`) a neutral blocky figure drawn flat in 3/4 view.
+/// The figure (not a Mojang skin) only appears when no skin could be loaded, e.g. offline on
+/// the very first start; normally the floor sits under the real 3D model.
+struct Figure {
+    body: bool,
+}
+
+impl Figure {
+    /// Feet line: computed from the 3D projection for the real model, fixed for the flat figure.
+    fn floor_y(&self) -> f32 {
+        if self.body {
+            356.0
+        } else {
+            crate::skin::floor_y(FIGURE_WIDTH, FIGURE_HEIGHT)
+        }
+    }
+}
 
 impl canvas::Program<Message> for Figure {
     type State = ();
@@ -208,14 +259,17 @@ impl canvas::Program<Message> for Figure {
         // Soft floor shadow first, so the figure stands on it.
         let floor = Path::new(|b| {
             b.ellipse(canvas::path::arc::Elliptical {
-                center: Point::new(150.0, 356.0),
-                radii: iced::Vector::new(92.0, 12.0),
+                center: Point::new(FIGURE_WIDTH / 2.0, self.floor_y()),
+                radii: iced::Vector::new(84.0, 11.0),
                 rotation: iced::Radians(0.0),
                 start_angle: iced::Radians(0.0),
                 end_angle: iced::Radians(std::f32::consts::TAU),
             })
         });
         frame.fill(&floor, color::FLOOR_SHADOW);
+        if !self.body {
+            return vec![frame.into_geometry()];
+        }
 
         // Back to front.
         cuboid(&mut frame, -4.0, 12.0, 0.0, 4.0, 12.0, 4.0, skin);

@@ -70,7 +70,7 @@ Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewäh
 │ ⚑ Capes  │              ░░░░░░░░ Schatten           │ └──────────────┘ │
 │          │            [   ▶  Spielen   ]            │ ▣ Titel · Datum  │
 │ ─────    │            Survival · Fabric 1.21.4      │ ▣ Titel · Datum  │
-│ ✓ 0.3.2  │                                         │                  │
+│ ✦ 0.5.0  │                                         │                  │
 │ ⚙ Einst. │                                         │                  │
 └──────────┴─────────────────────────────────────────┴──────────────────┘
   240                       flexibel                         360
@@ -217,6 +217,21 @@ Regel (Ponytail): Ein Bereich bekommt eigenen State/Message erst, wenn er eigene
 | Backdrop-Blur | ❌ | Glas über weichem, statischem Bild |
 | Radialer Verlauf | ❌ | im Hintergrundbild gebacken |
 | Buchstabenabstand / OpenType | ❌ | keine Versal-Labels, keine Tabellenziffern nötig |
+
+### Tastatur (ab 0.5.0)
+Alles ist ohne Maus bedienbar (UI/UX Pro Max „Keyboard Navigation“, WCAG „Dragging Movements“):
+
+| Tasten | Wirkung |
+|---|---|
+| Strg+1 … Strg+6 | Seite in Sidebar-Reihenfolge öffnen (Start … Einstellungen) |
+| Strg+Tab / Strg+Umschalt+Tab | nächste / vorige Seite (mit Umlauf) |
+| ← / → | Skin auf Start um 30° drehen (Alternative zum Ziehen) |
+| Esc | Menü oder Meldung schließen |
+
+iced 0.14 kann Buttons nicht per Tab fokussieren; globale Kürzel sind deshalb der Tastaturweg. Der Hinweis „Ziehen oder ← → zum Drehen“ unter dem Skin macht die Drehung auffindbar.
+
+### 3D-Skin (ab 0.5.0)
+Steve (abgemeldet) wird vom offiziellen Textur-Server geladen und gecacht – nie mitgeliefert. 4× MSAA, scharfe Pixel (Nearest), Haupt-/Füll-Licht plus dezentes violettes Randlicht, Überzug-Schicht mit Transparenz. Beim Laden dreht sich das Modell einmal sanft ein (900 ms), danach 0 % CPU/GPU im Ruhezustand. Bodenschatten wird aus der 3D-Projektion der Füße berechnet. Offline ohne Cache: flache Ersatzfigur mit Hinweis. Keine Idle-Animation (bräuchte Dauer-Frames).
 
 ### Erkenntnis aus der Umsetzung: lineare Farbmischung
 iced/wgpu mischt Transparenz im **linearen** Farbraum, Browser in sRGB. CSS-Alphawerte für Overlays sehen in iced deutlich heller aus (6 % Weiß ≈ `#5E5E66` statt `#36303F`). In `theme.rs` stehen deshalb umgerechnete Werte (weiß: `linear(a)`, schwarz: `1 − (1 − a)^2,4`); ein Test vergleicht GPU- und CSS-Ergebnis. Neue Overlay-Farben immer so umrechnen.

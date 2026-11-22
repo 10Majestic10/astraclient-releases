@@ -1,6 +1,6 @@
 # Implementation Plan: Astra Client
 
-Status: **in Umsetzung** (Phasen 0–4 + Navigation v2 fertig, Version 0.3.2). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
+Status: **in Umsetzung** (Phasen 0–5 + Navigation v2 fertig, Vorabversion 0.5.0). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
 
 ## Overview
 
@@ -23,7 +23,7 @@ verteilt. Die Architektur verbaut ein späteres Update-System nicht, enthält ab
 | Verteilung | Manuell: Release-Build als ZIP bzw. Installer in GitHub Releases (`astraclient-releases`) |
 | Code-Signing-Zertifikat | Ohne. SmartScreen-Warnung beim ersten Start wird akzeptiert. |
 | Eigene Domain | Keine nötig (siehe Backend) |
-| Crates | Nur Crates mit Code: `astra-core`, `astra-app`. Weitere (`astra-render`, `astra-mc`, ggf. Backend) entstehen mit ihrer Phase. |
+| Crates | Nur Crates mit Code: `astra-core`, `astra-app`. Der Skin-Renderer ist ein Modul (`astra-app/src/skin/`), kein eigenes Crate. Weitere (`astra-mc`) entstehen mit ihrer Phase. |
 | Workspace-Mitglieder | explizite Liste statt `crates/*` (Tool-Ausgaben brechen den Build nicht) |
 | Datenordner | `%LOCALAPPDATA%\AstraClient`; eine Installation liegt immer in einem **anderen** Ordner, damit Deinstallieren nie Instanzen/Welten löscht |
 | Navigation | Start (Home: Skin, Spielen, News) · Profile (Instanzen, einziges „Neue Instanz erstellen“) · Mods · Skins · Capes · Einstellungen |
@@ -58,8 +58,7 @@ crates/
 ├─ astra-app/     bin – iced UI, Views, Theme, Lifecycle            (existiert)
 ├─ astra-core/    lib – Pfade, Config, Logging, HTTP, Downloads,
 │                       Auth, Token-Speicher, News-Client          (existiert, wächst)
-├─ astra-render/  lib – wgpu Skin-Renderer                         (Phase 5)
-└─ astra-mc/      lib – Versionen, Instanzen, Java, Launch          (Phase 8)
+└─ astra-mc/      lib – Versionen, Instanzen, Java, Launch          (Phase 7)
 ```
 Entfallen gegenüber dem ersten Plan: `astra-updater`, `xtask` (Release-Signierung), `astra-protocol` (existierte nur für das signierte Update-Manifest; News-DTOs liegen in `astra-core`).
 Ein `astra-server` entsteht **nur**, wenn für News Option B (eigener Server) gewählt wird.
@@ -74,7 +73,7 @@ Siehe DESIGN.md §5 (Layout pro Seite), §6 (Tokens), §7 (Komponenten), §8 (Zu
 
 ## 5. Rendering-Architektur
 
-- `astra-render` baut das Mesh aus dem 64×64-Skin (Classic/Slim, Overlay, Legacy 64×32 konvertiert).
+- Umgesetzt in 0.5.0: `astra-core::skin` lädt/prüft/cacht den Skin (Legacy 64×32 konvertiert), `astra-app/src/skin/` baut das Mesh (Classic/Slim, Overlay) und rendert es.
 - Nearest-Sampling, 4× MSAA, Key-/Ambient-/Rim-Licht, Schatten-Blob; Drag-to-rotate; optionale Idle-Animation.
 - Render nur bei Bedarf (0 % GPU im Ruhezustand), Pause bei Minimieren.
 - Steve wird nicht gebündelt, sondern beim Erststart vom offiziellen Textur-Server geladen und gecacht.
@@ -154,8 +153,8 @@ Gecachter Zustand sofort, Netzwerk danach parallel; Lazy-Loading von Bildern; CP
 |---|---|---|
 | 0 | Vorbereitung & Spike iced | ✅ |
 | 1 | Workspace-Grundlage | ✅ (CI auf GitHub offen) |
-| 2–4 | Shell, Design-System, Premium-Fundament, Navigation v2 | ✅ |
-| 5 | 3D-Skin-Rendering | offen |
+| 2–4 | Shell, Design-System, Premium-Fundament, Navigation v2, Tastatur-Navigation | ✅ |
+| 5 | 3D-Skin-Rendering (Steve, MSAA, Licht, Drehen per Maus und Pfeiltasten) | ✅ (Idle-Animation bewusst ausgelassen) |
 | 6 | Microsoft-Auth | offen (wartet auf Mojang-Freigabe) |
 | 7 | Instance-Management | offen |
 | 8 | News über GitHub (Option A) | offen |

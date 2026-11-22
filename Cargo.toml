@@ -4,7 +4,7 @@ resolver = "3"
 members = ["crates/astra-core", "crates/astra-app"]
 
 [workspace.package]
-version = "0.3.2"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.100"
 publish = false
@@ -24,6 +24,13 @@ unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Keeps debug builds small (they filled the disk): line numbers for our code, no debug info for dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 lto = "thin"

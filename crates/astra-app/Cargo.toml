@@ -17,6 +17,9 @@ iced = { workspace = true, features = ["svg", "canvas", "image-without-codecs"] 
 tracing.workspace = true
 # Already in the tree via iced; used for the toast timer.
 tokio = { version = "1", features = ["time"] }
+# Same versions iced already uses: skin renderer matrices and vertex bytes.
+glam = "0.25"
+bytemuck = { version = "1", features = ["derive"] }
 
 [target.'cfg(windows)'.dependencies]
 # Same version winit already pulls in, so no extra copy.

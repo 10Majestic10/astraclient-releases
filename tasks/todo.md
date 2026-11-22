@@ -111,49 +111,37 @@ Messwerte: Fenster sichtbar ~450–540 ms · RAM 121 MB · CPU idle 0 ms / 10 s 
 ### Checkpoint Phase 3 v2
 - [x] Screenshot der App neben dem Mockup · [ ] Review mit Nutzer
 
-### [→ T08d/T08g] T09: Sidebar und Navigation — in Phase 3 v2 aufgegangen
-**Description:** Weißer Stern + „Astra Client“, Einträge Profile, Mods, Skins, Capes; Einstellungen unten. Lucide-Icons (weiß, Outline). Aktiver Zustand, Hover, Tastaturnavigation. Unfertige Routen → `ComingSoonView`.
-**Acceptance criteria:**
-- [ ] Genau diese 5 Einträge, kein weiterer
-- [ ] Aktive Route sichtbar hervorgehoben
-- [ ] Tab/Enter navigiert
-**Verification:** Standard + manueller Klicktest
-**Dependencies:** T08 · **Files:** `crates/astra-app/src/views/sidebar.rs`, `assets/icons/*` · **Scope:** S
+### [x] T09: Sidebar und Navigation — ✅ abgeschlossen in Version 0.5.0
+- [x] Logo, Einträge Start · Profile · Mods · Skins · Capes, Einstellungen unten, Lucide-Icons
+- [x] Aktiver Eintrag (Fläche, Akzentbalken, Gewicht, Animation), Hover
+- [x] **Tastatur:** Strg+1…6 öffnet die Seiten in Sidebar-Reihenfolge, Strg+Tab / Strg+Umschalt+Tab blättert (mit Umlauf), Esc schließt Menü/Meldung (`shortcuts.rs`, 4 Tests). iced-0.14-Buttons sind nicht per Tab fokussierbar, deshalb globale Kürzel.
 
 ### Checkpoint Phase 2–4
-- [ ] Shell sieht aus wie abgestimmt · Review mit Nutzer
+- [x] Shell wie abgestimmt · [ ] Durchklicken durch Nutzer
 
 ---
 
 ## Phase 5 – 3D-Skin-Rendering
 
-### [ ] T10: Skin-Mesh-Builder
-**Description:** `astra-render` erzeugt aus Skin-PNG Vertex-/UV-Daten für Classic/Slim inkl. Overlay; Legacy 64×32 → 64×64.
-**Acceptance criteria:**
-- [ ] Unit-Tests: Classic, Slim, Legacy-Konvertierung
-- [ ] Ungültige Bildgrößen → Fehler statt Panic
-**Verification:** `cargo test -p astra-render`
-**Dependencies:** T04 · **Files:** `crates/astra-render/src/{mesh,skin}.rs` · **Scope:** S
+### [x] T10: Skin laden und Mesh — ✅
+- `astra-core::skin`: Steve vom offiziellen Textur-Server, Cache `cache\skins\steve.png` (atomar), Prüfung als Vertrauensgrenze (≤ 256 KB, PNG, 64×64 oder 64×32), Legacy 64×32 → 64×64 mit gespiegelten linken Gliedmaßen; 4 Tests.
+- `astra-core::http`: ein gemeinsamer `reqwest`-Client (rustls, Windows-Zertifikatsspeicher, Timeouts).
+- `skin/mesh.rs`: 12 Quader (6 Teile + Überzug) im Standard-Layout, Classic/Slim; 3 Tests.
+- **Abweichung:** kein eigenes Crate `astra-render`, sondern Modul `crates/astra-app/src/skin/` (ein Nutzer; Mesh trotzdem fensterlos testbar).
 
-### [ ] T11: Skin-Viewport mit Licht und Steve
-**Description:** wgpu-Pipeline im iced-shader-Widget: Nearest-Sampling, MSAA 4×, Key/Ambient/Rim-Licht, Schatten-Blob, Drag-Rotation mit Trägheit, Render-on-demand. Steve-Textur beim Erststart laden + cachen; Offline-Fallback Silhouette.
-**Acceptance criteria:**
-- [ ] Steve sichtbar mittig in Profile-Ansicht
-- [ ] Idle ohne Animation ≈ 0 % GPU
-- [ ] Offline ohne Cache → Silhouette + „Nicht angemeldet“
-**Verification:** Manuell + Task-Manager
-**Dependencies:** T09, T10 · **Files:** `crates/astra-render/src/{pipeline,shader.wgsl}`, `crates/astra-app/src/views/profile.rs` · **Scope:** M
+### [x] T11: 3D-Ansicht — ✅
+- wgpu im iced-`shader`-Widget: 4× MSAA in eigene Textur, Auflösen, vormultipliziert auf die Bühne geblendet; Nearest-Sampling; Haupt-, Füll- und violettes Randlicht; Überzug mit Transparenz, beidseitig.
+- Ziehen mit Trägheit, **← / → drehen in 30°-Schritten** (WCAG-Alternative zum Ziehen), Hinweis „Ziehen oder ← → zum Drehen“, Einblend-Drehung beim Laden.
+- Bodenschatten aus der echten Projektion berechnet; Kamera-Tests (passt in jeder Drehung, nutzt > 70 % der Höhe).
+- Zustände: lädt (Skeleton) · bereit (3D) · offline ohne Cache (flache Ersatzfigur + Hinweis).
+- Gemessen: CPU im Leerlauf 0 ms / 16 s, RAM 144 MB, Fenster nach ~555 ms. Steht auf **Start** (Navigation v2), nicht mehr auf Profile.
 
-### [ ] T12: Nametag und Idle-Animation
-**Description:** Nametag-Overlay (Pixel-Schrift, halbtransparent) über dem Modell; optionale Idle-Animation (60-FPS-Cap, pausiert bei Fokusverlust), Schalter in Einstellungen.
-**Acceptance criteria:**
-- [ ] Nicht angemeldet: kein erfundener Name
-- [ ] Animation aus → 0 % GPU; minimiert → pausiert
-**Verification:** Manuell
-**Dependencies:** T11 · **Files:** `crates/astra-app/src/views/{profile,settings}.rs` · **Scope:** S
+### [~] T12: Nametag und Idle-Animation
+- [x] Nametag in Pixel-Schrift (seit Phase 3), kein erfundener Name ohne Login
+- [ ] Idle-Animation (Atmen/Armschwung) – **bewusst ausgelassen**: bräuchte dauerhaft Frames, und der Schalter dafür gehört auf die noch fehlende Einstellungsseite
 
 ### Checkpoint Phase 5
-- [ ] Skin-Darstellung vom Nutzer abgenommen
+- [x] Screenshots geprüft · [ ] Skin-Darstellung vom Nutzer abgenommen
 
 ---
 

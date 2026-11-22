@@ -3,8 +3,10 @@
 
 pub mod config;
 pub mod fs;
+pub mod http;
 pub mod logging;
 pub mod paths;
+pub mod skin;
 
 pub use config::Config;
 pub use paths::Paths;
