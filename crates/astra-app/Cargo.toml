@@ -13,17 +13,27 @@ path = "src/main.rs"
 [dependencies]
 astra-core.workspace = true
 # svg: icons + logo · canvas: figure placeholder, news art, progress ring · image-without-codecs: generated stage background
-iced = { workspace = true, features = ["svg", "canvas", "image-without-codecs"] }
+iced = { workspace = true, features = ["svg", "canvas", "image-without-codecs", "markdown"] }
 tracing.workspace = true
 # Already in the tree via iced; used for the toast timer.
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["time", "rt"] }
+# Progress streams from background work (iced::stream::channel); already in the tree via iced.
+futures = "0.3"
+# Native Windows file dialog (import, Java path).
+rfd = { version = "0.15", default-features = false, features = ["tokio"] }
+# Decoders for mod/Modrinth icons; same crate iced uses, only the formats we need.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 # Same versions iced already uses: skin renderer matrices and vertex bytes.
 glam = "0.25"
 bytemuck = { version = "1", features = ["derive"] }
 
 [target.'cfg(windows)'.dependencies]
 # Same version winit already pulls in, so no extra copy.
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation"] }
 
 [lints]
 workspace = true
+
+# Embeds the .exe icon (Windows resource compiler from the Windows SDK).
+[build-dependencies]
+embed-resource = "3"

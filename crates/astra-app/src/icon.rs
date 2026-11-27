@@ -37,6 +37,20 @@ icons! {
     WifiOff => "wifi-off",
     Newspaper => "newspaper",
     X => "x",
+    ArrowLeft => "arrow-left",
+    FileText => "file-text",
+    Search => "search",
+    Download => "download",
+    Trash => "trash-2",
+    FolderOpen => "folder-open",
+    FileUp => "file-up",
+    Image => "image",
+    Sparkles => "sparkles",
+    Database => "database",
+    Check => "check",
+    Update => "circle-arrow-up",
+    External => "external-link",
+    Lock => "lock",
 }
 
 pub fn icon<'a>(icon: Icon, size: f32, color: Color) -> Svg<'a, Theme> {

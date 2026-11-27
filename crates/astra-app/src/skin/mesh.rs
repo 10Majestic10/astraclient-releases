@@ -82,6 +82,36 @@ pub fn build(slim: bool) -> Vec<Vertex> {
     out
 }
 
+/// Cape behind the back, hanging from the shoulders and swung slightly backwards, as worn
+/// standing still in the game. `overlay = 2` marks cape vertices (cape texture, 64x32 layout).
+pub fn cape() -> Vec<Vertex> {
+    const TILT: f32 = 0.14;
+    let mut out = Vec::with_capacity(36);
+    // Built facing +z with its top edge at y = 0; the outer side (texture at 1,1) is its front.
+    cuboid(
+        &mut out,
+        [-5.0, -16.0, 0.0],
+        [10.0, 16.0, 1.0],
+        [0.0, 0.0],
+        0.0,
+        2.0,
+    );
+    let (s, c) = TILT.sin_cos();
+    let turn = |[x, y, z]: [f32; 3]| {
+        // Half a turn round y (outer side faces backwards), then tilt the bottom backwards.
+        let (x, z) = (-x, -z);
+        [x, y * c - z * s, y * s + z * c]
+    };
+    for v in &mut out {
+        let [x, y, z] = turn(v.pos);
+        v.pos = [x, y + 24.0, z - 2.0];
+        v.normal = turn(v.normal);
+        // The cape texture is 64x32: v counts in 32nds, not 64ths.
+        v.uv[1] *= 2.0;
+    }
+    out
+}
+
 /// Six faces of one box. Texture rects follow the standard box layout:
 /// top/bottom in the first row, then right · front · left · back.
 fn cuboid(
@@ -182,6 +212,23 @@ mod tests {
                 .iter()
                 .all(|v| v.normal == [0.0, 0.0, 1.0] && v.overlay == 0.0)
         );
+    }
+
+    #[test]
+    fn cape_hangs_behind_the_back_from_the_shoulders() {
+        let v = cape();
+        assert_eq!(v.len(), 36);
+        assert!(v.iter().all(|v| v.overlay == 2.0 && v.pos[2] < -1.9));
+        assert!(
+            v.iter()
+                .all(|v| v.uv.iter().all(|c| (0.0..=1.0).contains(c)))
+        );
+        let top = v.iter().map(|v| v.pos[1]).fold(f32::MIN, f32::max);
+        assert!((24.0..24.2).contains(&top), "top at {top}");
+        // The outer side (texture rect starting at 1/64, 1/32) faces away from the player.
+        let outer: Vec<_> = v.iter().filter(|v| v.normal[2] < -0.9).collect();
+        assert!(outer.iter().any(|v| (v.uv[0] * 64.0 - 1.0).abs() < 1e-4
+            && (v.uv[1] * 32.0 - 1.0).abs() < 1e-4));
     }
 
     #[test]

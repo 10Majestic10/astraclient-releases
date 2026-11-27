@@ -1,13 +1,20 @@
 //! Infrastructure for Astra Client that has nothing to do with the UI.
 //! Everything here is usable and testable without a window.
 
+pub mod astra_mods;
 pub mod auth;
+pub mod capes;
 pub mod config;
 pub mod fs;
 pub mod http;
+pub mod instance;
 pub mod logging;
+pub mod minecraft;
+pub mod modrinth;
+pub mod news;
 pub mod paths;
 pub mod skin;
+pub mod skins;
 
 pub use config::Config;
 pub use paths::Paths;

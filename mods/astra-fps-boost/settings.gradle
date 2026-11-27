@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'astra-fps-boost'
+
+// One source tree (Mojang names), two builds: obfuscated 1.21.x is remapped to intermediary,
+// unobfuscated 26.x is used as is.
+include 'mc1.21'
+include 'mc26'

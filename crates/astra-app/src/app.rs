@@ -14,6 +14,7 @@ use iced::{
 };
 
 use crate::icon::{Icon, icon};
+use crate::instances::{self, Effect};
 use crate::model::{Account, Instances, Model, News};
 use crate::route::Route;
 use crate::shortcuts::{self, Shortcut};
@@ -83,6 +84,18 @@ pub struct App {
     live: bool,
     /// Running browser sign-in, so it can be cancelled.
     sign_in: Option<iced::task::Handle>,
+    instances: instances::State,
+    mods: crate::mods::State,
+    skins: crate::skins::State,
+    capes: crate::capes::State,
+    /// Signed-in player (also when offline with a saved sign-in); used by Skins and Capes.
+    profile: Option<Profile>,
+    /// Loaded post images by post id.
+    news_images: view::news::Images,
+    /// Open post: id and its parsed Markdown.
+    news_open: Option<(String, Vec<iced::widget::markdown::Item>)>,
+    /// Link from a post waiting for confirmation.
+    news_link: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -91,14 +104,25 @@ struct Toast {
     icon: Icon,
     tint: Color,
     title: &'static str,
-    body: &'static str,
+    body: String,
     shown: Instant,
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
     Navigate(Route),
-    SelectInstance(usize),
+    Instances(instances::Message),
+    Mods(crate::mods::Message),
+    Skins(crate::skins::Message),
+    Capes(crate::capes::Message),
+    NewsLoaded(Result<Option<Vec<crate::model::NewsItem>>, String>),
+    NewsImage(String, Option<Vec<u8>>),
+    NewsRefresh,
+    NewsOpen(String),
+    NewsClose,
+    NewsLink(String),
+    NewsLinkOpen,
+    NewsLinkCancel,
     ToggleAccountMenu,
     CloseMenu,
     /// A control whose feature is not built yet: explains that instead of doing nothing.
@@ -129,6 +153,9 @@ impl App {
     ) -> (Self, Task<Message>) {
         let now = Instant::now();
         let animations = platform::system_animations_enabled();
+        let mods = crate::mods::State::new(&paths);
+        let skins = crate::skins::State::new(paths.root.clone());
+        let capes = crate::capes::State::new(&paths);
         let mut app = Self {
             route,
             config,
@@ -147,6 +174,14 @@ impl App {
             model,
             live,
             sign_in: None,
+            instances: instances::State::default(),
+            mods,
+            skins,
+            capes,
+            profile: None,
+            news_images: view::news::Images::new(),
+            news_open: None,
+            news_link: None,
         };
         tracing::info!(
             "ui booted in {:?} (animations: {animations})",
@@ -167,7 +202,32 @@ impl App {
         } else {
             app.load_skin(None)
         };
-        (app, Task::batch([style_window, first]))
+        let mut tasks = vec![style_window, first];
+        if live {
+            app.model.instances = Instances::Loading;
+            app.model.selected_instance = app.config.last_instance.clone();
+            tasks.push(instances::State::reload(&app.paths).map(Message::Instances));
+            if app.route == Route::Mods {
+                tasks.push(app.mods.enter().map(Message::Mods));
+            }
+            if app.route == Route::Skins {
+                tasks.push(app.skins.enter().map(Message::Skins));
+            }
+            if app.route == Route::Capes {
+                tasks.push(app.capes.enter(None).map(Message::Capes));
+            }
+            // Cached news show at once; the download only replaces them when something changed.
+            app.model.news = match astra_core::news::cached(&app.paths.cache_dir()) {
+                Some(items) if items.is_empty() => News::Empty,
+                Some(items) => {
+                    tasks.push(app.load_news_images(&items));
+                    News::Items(items)
+                }
+                None => News::Loading,
+            };
+            tasks.push(app.fetch_news());
+        }
+        (app, Task::batch(tasks))
     }
 
     /// The player's skin, or Steve when signed out or without a custom skin. Cached on disk.
@@ -186,7 +246,11 @@ impl App {
         self.model.account = Account::SignedIn {
             name: profile.name.clone(),
         };
-        self.load_skin(Some(profile))
+        self.profile = Some(profile.clone());
+        Task::batch([
+            self.load_skin(Some(profile)),
+            self.capes.account_changed(&profile.id).map(Message::Capes),
+        ])
     }
 
     /// Every sign-in problem gets its own explanation and next step.
@@ -264,11 +328,48 @@ impl App {
                 Task::none()
             }
             Shortcut::Escape => {
-                self.menu_open = false;
-                self.toast = None;
+                if self.menu_open {
+                    self.menu_open = false;
+                } else if self.news_link.is_some() {
+                    self.news_link = None;
+                } else if self.news_open.is_some() {
+                    self.news_open = None;
+                } else if (self.route == Route::Mods && self.mods.escape())
+                    || (self.route == Route::Skins && self.skins.escape())
+                {
+                    // A page-level overlay was closed.
+                } else if self.instances.has_overlay()
+                    || (self.route == Route::Profile && self.instances.open.is_some())
+                {
+                    return self.update(Message::Instances(instances::Message::Escape));
+                } else {
+                    self.toast = None;
+                }
                 Task::none()
             }
         }
+    }
+
+    fn fetch_news(&self) -> Task<Message> {
+        let cache = self.paths.cache_dir();
+        Task::perform(
+            async move { astra_core::news::fetch(&cache).await },
+            Message::NewsLoaded,
+        )
+    }
+
+    fn load_news_images(&self, items: &[crate::model::NewsItem]) -> Task<Message> {
+        Task::batch(items.iter().filter_map(|n| {
+            let rel = n.image.clone()?;
+            if self.news_images.contains_key(&n.id) {
+                return None;
+            }
+            let (id, cache) = (n.id.clone(), self.paths.cache_dir());
+            Some(Task::perform(
+                async move { astra_core::news::image(&rel, &cache).await },
+                move |bytes| Message::NewsImage(id.clone(), bytes),
+            ))
+        }))
     }
 
     fn show_toast(
@@ -276,7 +377,7 @@ impl App {
         icon: Icon,
         tint: Color,
         title: &'static str,
-        body: &'static str,
+        body: impl Into<String>,
     ) -> Task<Message> {
         self.next_toast_id += 1;
         let id = self.next_toast_id;
@@ -285,7 +386,7 @@ impl App {
             icon,
             tint,
             title,
-            body,
+            body: body.into(),
             shown: Instant::now(),
         });
         // The timer must be created inside the executor, not here on the UI thread.
@@ -299,8 +400,24 @@ impl App {
         match message {
             Message::Navigate(route) => {
                 self.menu_open = false;
+                let mut tasks_on_enter = Task::none();
+                // Clicking "Profile" again leads back from an instance to the overview.
+                if route == Route::Profile && self.route == Route::Profile {
+                    self.instances.open = None;
+                }
                 if route != self.route {
                     self.route = route;
+                    if self.live {
+                        tasks_on_enter = match route {
+                            Route::Mods => self.mods.enter().map(Message::Mods),
+                            Route::Skins => self.skins.enter().map(Message::Skins),
+                            Route::Capes => self
+                                .capes
+                                .enter(self.profile.as_ref().map(|p| p.id.as_str()))
+                                .map(Message::Capes),
+                            _ => Task::none(),
+                        };
+                    }
                     let now = Instant::now();
                     self.now = now;
                     self.page_enter = Animation::new(false)
@@ -312,8 +429,161 @@ impl App {
                         .easing(Easing::EaseOutCubic)
                         .go(true, now);
                 }
+                return tasks_on_enter;
             }
-            Message::SelectInstance(i) => self.model.selected_instance = i,
+            Message::NewsRefresh => {
+                if !matches!(self.model.news, News::Items(_)) {
+                    self.model.news = News::Loading;
+                }
+                return self.fetch_news();
+            }
+            Message::NewsLoaded(Ok(Some(items))) => {
+                let images = self.load_news_images(&items);
+                self.model.news = if items.is_empty() {
+                    News::Empty
+                } else {
+                    News::Items(items)
+                };
+                return images;
+            }
+            // Unchanged since the cached copy.
+            Message::NewsLoaded(Ok(None)) => {
+                if self.model.news == News::Loading {
+                    self.model.news = News::Empty;
+                }
+            }
+            Message::NewsLoaded(Err(e)) => {
+                tracing::warn!("news unavailable: {e}");
+                // Offline with a cache: keep showing it, no error.
+                if self.model.news == News::Loading {
+                    self.model.news = News::Failed;
+                }
+            }
+            Message::NewsImage(id, Some(bytes)) => {
+                self.news_images
+                    .insert(id, image::Handle::from_bytes(bytes));
+            }
+            Message::NewsImage(..) => {}
+            Message::NewsOpen(id) => {
+                if let News::Items(items) = &self.model.news
+                    && let Some(n) = items.iter().find(|n| n.id == id)
+                {
+                    let body = iced::widget::markdown::parse(&n.body).collect();
+                    self.news_open = Some((id, body));
+                }
+            }
+            Message::NewsClose => self.news_open = None,
+            Message::NewsLink(url) => {
+                // Only web links; anything else (file:, custom schemes) is never offered.
+                if url.starts_with("https://") || url.starts_with("http://") {
+                    self.news_link = Some(url);
+                }
+            }
+            Message::NewsLinkCancel => self.news_link = None,
+            Message::NewsLinkOpen => {
+                if let Some(url) = self.news_link.take()
+                    && let Err(e) = platform::open_url(&url)
+                {
+                    tracing::warn!("could not open link: {e}");
+                }
+            }
+            Message::Mods(m) => {
+                let instances = match &self.model.instances {
+                    Instances::Ready(list) => list.clone(),
+                    Instances::Loading => Vec::new(),
+                };
+                let (task, outcome) = self.mods.update(m, &instances);
+                let task = task.map(Message::Mods);
+                return match outcome {
+                    crate::mods::Outcome::None => task,
+                    crate::mods::Outcome::Changed => Task::batch([
+                        task,
+                        instances::State::reload(&self.paths).map(Message::Instances),
+                    ]),
+                    crate::mods::Outcome::Navigate(route) => {
+                        Task::batch([task, self.update(Message::Navigate(route))])
+                    }
+                };
+            }
+            Message::Capes(m) => {
+                let uuid = self.profile.as_ref().map(|p| p.id.clone());
+                let (task, outcome) = self.capes.update(m, uuid.as_deref());
+                let task = task.map(Message::Capes);
+                return match outcome {
+                    crate::capes::Outcome::None => task,
+                    crate::capes::Outcome::SessionExpired => {
+                        if let Account::SignedIn { name } = &self.model.account {
+                            self.model.account = Account::Expired { name: name.clone() };
+                        }
+                        task
+                    }
+                    crate::capes::Outcome::Notice(title, body) => {
+                        Task::batch([task, self.show_toast(Icon::Check, color::OK, title, body)])
+                    }
+                };
+            }
+            Message::Skins(m) => {
+                let account = match &self.skin {
+                    SkinState::Ready(s) if self.profile.is_some() => Some(Arc::clone(s)),
+                    _ => None,
+                };
+                let signed_in = matches!(self.model.account, Account::SignedIn { .. });
+                let (task, outcome) = self.skins.update(m, account.as_deref(), signed_in);
+                let task = task.map(Message::Skins);
+                return match outcome {
+                    crate::skins::Outcome::None => task,
+                    crate::skins::Outcome::ProfileChanged(profile) => {
+                        let reload = self.signed_in(&profile);
+                        let toast = self.show_toast(
+                            Icon::Check,
+                            color::OK,
+                            "Skin aktiviert",
+                            "Dein neuer Skin ist auf deinem Minecraft-Konto gesetzt.",
+                        );
+                        Task::batch([task, reload, toast])
+                    }
+                    crate::skins::Outcome::SessionExpired => {
+                        if let Account::SignedIn { name } = &self.model.account {
+                            self.model.account = Account::Expired { name: name.clone() };
+                        }
+                        task
+                    }
+                    crate::skins::Outcome::Notice(title, body) => {
+                        Task::batch([task, self.show_toast(Icon::Check, color::OK, title, body)])
+                    }
+                };
+            }
+            Message::Instances(m) => {
+                let mut effects = Vec::new();
+                let mut tasks = vec![
+                    self.instances
+                        .update(m, &mut self.model, &self.paths, &mut effects)
+                        .map(Message::Instances),
+                ];
+                for effect in effects {
+                    match effect {
+                        Effect::Toast(title, body) => {
+                            tasks.push(self.show_toast(
+                                Icon::TriangleAlert,
+                                color::WARN,
+                                title,
+                                body,
+                            ));
+                        }
+                        Effect::Notice(title, body) => {
+                            tasks.push(self.show_toast(Icon::Check, color::OK, title, body));
+                        }
+                        Effect::Select(id) => self.config.last_instance = Some(id),
+                        Effect::SignIn => tasks.push(self.update(Message::SignIn)),
+                        Effect::SessionExpired => {
+                            if let Account::SignedIn { name } = &self.model.account {
+                                self.model.account = Account::Expired { name: name.clone() };
+                            }
+                        }
+                    }
+                }
+                return Task::batch(tasks);
+            }
             Message::ToggleAccountMenu => self.menu_open = !self.menu_open,
             Message::CloseMenu => self.menu_open = false,
             Message::Unavailable(what) => {
@@ -422,6 +692,7 @@ impl App {
             }
             Message::Restored(Restored::Failed(profile, e)) => {
                 tracing::warn!("silent sign-in failed: {e:?}");
+                self.profile = Some(profile.clone());
                 let skin = self.load_skin(Some(&profile));
                 let name = profile.name;
                 // Offline: still the same player. Otherwise the session card asks to sign in again.
@@ -518,12 +789,34 @@ impl App {
                 &self.skin,
                 self.turn.value(self.now),
                 pulse,
+                &self.instances,
             ))
             .center(Fill),
             // A content page: reads top-down instead of being centred.
-            Route::Profile => container(view::profile::view(&self.model, pulse))
+            Route::Profile => container(
+                self.instances
+                    .page(&self.model, pulse)
+                    .map(Message::Instances),
+            )
+            .width(Fill)
+            .height(Fill),
+            Route::Mods => container(self.mods.view(pulse).map(Message::Mods))
                 .width(Fill)
                 .height(Fill),
+            Route::Skins => container(self.skins.view(&self.skin, pulse).map(Message::Skins))
+                .width(Fill)
+                .height(Fill),
+            Route::Capes => container(
+                self.capes
+                    .view(
+                        &self.skin,
+                        self.profile.as_ref().map(|p| p.id.as_str()),
+                        pulse,
+                    )
+                    .map(Message::Capes),
+            )
+            .width(Fill)
+            .height(Fill),
             other => container(view::coming_soon(other)).center(Fill),
         };
         let page = float(page).translate(move |_, _| Vector::new(0.0, 6.0 * (1.0 - enter)));
@@ -531,11 +824,13 @@ impl App {
         let mut content = row![page].height(Fill);
         if self.route.shows_news() {
             content = content.push(
-                container(view::news::view(&self.model.news, pulse)).padding(iced::Padding {
-                    right: space::LG,
-                    bottom: space::LG,
-                    ..Default::default()
-                }),
+                container(view::news::view(&self.model.news, &self.news_images, pulse)).padding(
+                    iced::Padding {
+                        right: space::LG,
+                        bottom: space::LG,
+                        ..Default::default()
+                    },
+                ),
             );
         }
 
@@ -572,6 +867,25 @@ impl App {
                         }),
                 );
         }
+        if let Some(overlay) = self.instances.overlay(&self.model) {
+            layers = layers.push(overlay.map(Message::Instances));
+        }
+        if self.route == Route::Mods
+            && let Some(overlay) = self.mods.overlay()
+        {
+            layers = layers.push(overlay.map(Message::Mods));
+        }
+        if let (Some((id, body)), News::Items(items)) = (&self.news_open, &self.model.news)
+            && let Some(n) = items.iter().find(|n| &n.id == id)
+        {
+            layers = layers.push(instances::ui::modal(
+                view::news::detail(n, self.news_images.get(id), body),
+                640.0,
+            ));
+        }
+        if let Some(url) = &self.news_link {
+            layers = layers.push(instances::ui::modal(view::news::confirm_link(url), 460.0));
+        }
         if let Some(t) = &self.toast {
             let shown = (self.now.duration_since(t.shown).as_secs_f32()
                 / motion::SLOW.as_secs_f32())
@@ -586,7 +900,9 @@ impl App {
                     icon(t.icon, size::ICON, t.tint),
                     column![
                         text(t.title).size(size::SMALL).font(theme::FONT_SEMIBOLD),
-                        text(t.body).size(size::SMALL).color(color::TEXT_SECONDARY),
+                        text(t.body.as_str())
+                            .size(size::SMALL)
+                            .color(color::TEXT_SECONDARY),
                     ]
                     .spacing(2),
                 ]
@@ -632,7 +948,7 @@ mod tests {
     fn each_feature_has_exactly_one_home() {
         let start = include_str!("view/start.rs");
         let topbar = include_str!("view/topbar.rs");
-        let profile = include_str!("view/profile.rs");
+        let profile = include_str!("instances/list.rs");
         // Production part only; this test itself mentions the searched strings.
         let app = include_str!("app.rs").split("#[cfg(test)]").next().unwrap();
         for (name, src) in [("start.rs", start), ("topbar.rs", topbar)] {
@@ -640,11 +956,19 @@ mod tests {
                 !src.contains("Instanz erstellen"),
                 "{name} offers instance creation"
             );
-            assert!(!src.contains("SelectInstance"), "{name} manages instances");
+            assert!(!src.contains("NewInstance"), "{name} manages instances");
             assert!(!src.contains("news::"), "{name} renders news");
         }
         assert_eq!(profile.matches("Neue Instanz erstellen").count(), 1);
-        assert!(!profile.contains("news::"), "profile.rs renders news");
+        assert!(!profile.contains("news::"), "list.rs renders news");
+        // Only the overview opens the creation dialog.
+        let create_triggers =
+            ["view/start.rs", "view/topbar.rs", "instances/detail.rs"].map(|f| match f {
+                "view/start.rs" => start,
+                "view/topbar.rs" => topbar,
+                _ => include_str!("instances/detail.rs"),
+            });
+        assert!(create_triggers.iter().all(|s| !s.contains("NewInstance")));
         // Only App mounts the news column, guarded by Route::shows_news.
         assert_eq!(app.matches("view::news::view(").count(), 1);
     }
@@ -690,7 +1014,7 @@ mod tests {
         let _ = app.update(Message::Unavailable("x"));
         let _ = app.update(Message::Unavailable("y"));
         let _ = app.update(Message::DismissToast(1));
-        assert_eq!(app.toast.as_ref().map(|t| t.body), Some("y"));
+        assert_eq!(app.toast.as_ref().map(|t| t.body.as_str()), Some("y"));
         let _ = app.update(Message::DismissToast(2));
         assert!(app.toast.is_none());
     }
@@ -742,6 +1066,50 @@ mod tests {
             app.toast.as_ref().map(|t| t.title),
             Some("Freigabe ausstehend")
         );
+    }
+
+    #[test]
+    fn news_offline_keeps_the_cache_and_only_web_links_are_offered() {
+        let mut app = app(Model::preview("signed").unwrap());
+        let _ = app.update(Message::NewsLoaded(Err("offline".into())));
+        assert!(matches!(app.model.news, News::Items(_)), "cached news stay");
+
+        app.model.news = News::Loading;
+        let _ = app.update(Message::NewsLoaded(Err("offline".into())));
+        assert_eq!(
+            app.model.news,
+            News::Failed,
+            "no cache: error state with retry"
+        );
+
+        let _ = app.update(Message::NewsLoaded(Ok(Some(vec![]))));
+        assert_eq!(app.model.news, News::Empty);
+
+        let _ = app.update(Message::NewsLink(
+            "file:///C:/Windows/system32/calc.exe".into(),
+        ));
+        assert!(app.news_link.is_none());
+        let _ = app.update(Message::NewsLink("https://modrinth.com".into()));
+        assert_eq!(app.news_link.as_deref(), Some("https://modrinth.com"));
+        let _ = app.update(Message::NewsLinkCancel);
+        assert!(app.news_link.is_none());
+    }
+
+    #[test]
+    fn opening_a_post_parses_its_markdown() {
+        let mut app = app(Model::preview("signed").unwrap());
+        let News::Items(items) = &app.model.news else {
+            panic!()
+        };
+        let id = items[0].id.clone();
+        let _ = app.update(Message::NewsOpen(id.clone()));
+        assert!(
+            app.news_open
+                .as_ref()
+                .is_some_and(|(open, body)| *open == id && !body.is_empty())
+        );
+        let _ = app.update(Message::NewsClose);
+        assert!(app.news_open.is_none());
     }
 
     #[test]

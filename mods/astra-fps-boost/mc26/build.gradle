@@ -1,0 +1,32 @@
+plugins {
+    // Minecraft 26.x ships unobfuscated: no mappings, no remapping.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${mod_version}+mc26.1-26.3"
+base.archivesName = 'astra-fps-boost'
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+sourceSets.main {
+    java.srcDirs = ['../src/main/java', 'src/main/java']
+    resources.srcDirs = ['../src/main/resources']
+}
+
+processResources {
+    def props = [version: project.version, minecraft: '>=26.1 <26.4', java: '>=25']
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}

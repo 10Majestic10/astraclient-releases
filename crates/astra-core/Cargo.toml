@@ -1,6 +1,6 @@
 [package]
 name = "astra-core"
-description = "Infrastructure shared by the client: paths, config, logging, HTTP, skins, Microsoft sign-in (later: downloads, news)."
+description = "Infrastructure shared by the client: paths, config, logging, HTTP, skins, Microsoft sign-in, instances, Minecraft install/launch, Modrinth."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,10 +13,14 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
 # HTTPS with rustls + the Windows certificate store; first network feature (skins), later Mojang APIs and news.
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "form", "multipart"] }
 serde_json = "1"
 # Loopback listener for the sign-in redirect; already in the tree via iced/reqwest.
-tokio = { version = "1", features = ["net", "io-util", "time"] }
+tokio = { version = "1", features = ["net", "io-util", "time", "fs", "process", "sync", "rt"] }
+# Bounded parallel downloads (buffer_unordered); already in the tree via iced.
+futures = "0.3"
+# Reads jars (mod metadata, natives), modpacks and installers. Inflate only.
+zip = { version = "9.8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # PKCE: random bytes + SHA-256 from the crypto library rustls already uses, base64url encoding.
 aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
 base64 = "0.22"
@@ -26,6 +30,9 @@ png = "0.17"
 [target.'cfg(windows)'.dependencies]
 # DPAPI (CryptProtectData) for the stored refresh token. Same version winit uses.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

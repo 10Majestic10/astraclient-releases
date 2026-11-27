@@ -1,6 +1,6 @@
 # Implementation Plan: Astra Client
 
-Status: **in Umsetzung** (Phasen 0–5 + Navigation v2 fertig, Vorabversion 0.5.0). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
+Status: **in Umsetzung** (Phasen 0–9 fertig, Vorabversion 0.9.0). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
 
 ## Overview
 
@@ -95,7 +95,8 @@ MS OAuth (PKCE) → XBL → XSTS → Minecraft login_with_xbox → entitlements 
 ├─ shared\        unveränderlich, hash-geprüft: libraries, assets, versions, runtimes
 └─ instances\<uuid>\  instance.toml + eigenes game\ (saves, mods, config, logs)
 ```
-Download-Manager mit begrenzter Parallelität, `.part` + Hash-Prüfung, atomares Umbenennen, Retry. Launch via `tokio::process`. Loader: Vanilla → Fabric → später NeoForge/Forge; Modpacks später `.mrpack`.
+Download-Manager mit begrenzter Parallelität, Hash-Prüfung, atomarem Schreiben, Retry. Launch via `tokio::process`. Loader: Vanilla, Fabric, Quilt (Meta-API), Forge ≥ 1.13 und NeoForge (offizieller Installer). Import: `.mrpack`, Prism/MultiMC, CurseForge (ohne Mod-Downloads). Inhalte über Modrinth (Filter aus der Instanz, Abhängigkeiten, Hash-Erkennung).
+Umgesetzt in 0.7.0: `astra-core::{instance, minecraft, modrinth}`, `astra-app/src/instances/` (eigener Zustand, `App` leitet nur weiter).
 Instanzen werden **nur auf Profile** angelegt, gewählt und verwaltet.
 
 ## 8. News-/Admin-System
@@ -105,6 +106,7 @@ Anforderungen (unverändert): News nicht im Client hardcodiert; Admins erstellen
 Client-Seite (gleich für jede Backend-Option): `astra-core::news` lädt `news.json` per HTTPS mit ETag, cacht es lokal, zeigt beim Start sofort den Cache, filtert `publish_at <= jetzt`, rendert Markdown ohne Roh-HTML, Bilder lazy.
 
 **Gewählt (2026-11-22) – Option A: News aus GitHub, kein eigener Server**
+- Umgesetzt in 0.8.0: privates Repo `10Majestic10/astraclient-news` → Action → Branch `gh-pages` des öffentlichen `astraclient-releases` (GitHub Pages gibt es im kostenlosen Plan nur für öffentliche Repos; Entwürfe bleiben trotzdem privat). Feed: `https://10majestic10.github.io/astraclient-releases/news/news.json`.
 - Privates Repo `astraclient-news`: eine Markdown-Datei pro News mit Kopfdaten (`title`, `publish_at`, `status: draft|published|retracted`, optional `image`), Bilder daneben.
 - Admins bearbeiten im GitHub-Web-Editor (Datei anlegen/ändern/löschen, Bild per Drag & Drop) – „Veröffentlichen/Zurückziehen“ = `status` ändern.
 - GitHub Action (bei jedem Push + stündlich für zeitgesteuerte News): prüft jede Datei (Pflichtfelder, Datum, Bildgröße/-typ), baut aus allen `published`-Einträgen mit `publish_at <= jetzt` ein `news.json` und veröffentlicht es mit den Bildern auf GitHub Pages. Eine ungültige Datei lässt den Build scheitern, die alte `news.json` bleibt online.
@@ -113,6 +115,12 @@ Client-Seite (gleich für jede Backend-Option): `astra-core::news` lädt `news.j
 
 **Nicht gewählt – Option B: eigener `astra-server` auf dem Oracle-Server** (bleibt als Weg, falls später ein eigenes Admin-Panel oder Server-Funktionen kommen)
 axum + SQLite + serverseitig gerenderte Admin-Seiten (Login argon2, Session-Cookie, CSRF, Rate-Limit, optional TOTP), Bild-Upload mit Prüfung, Caddy + Let's Encrypt über eine DuckDNS-Subdomain, tägliche Backups. Lohnt sich, wenn ein eigenes, gestaltetes Admin-Panel gewünscht ist oder später serverseitige Funktionen kommen (siehe §9).
+
+## 8a. Custom Capes (Phase 9)
+- **Katalog:** privates Repo `10Majestic10/astraclient-capes` (`capes/<id>.md` + `capes/<id>.png`) → Action → `gh-pages` von `astraclient-releases`, Ordner `capes/` (`catalog.json`, `textures/`). Neue Capes ohne Client-Release.
+- **Zuordnung Spieler → Cape:** Cloudflare Worker `astra-capes` + KV (kostenloser Plan, kein Zahlungsmittel hinterlegt): `GET /v1/capes/<uuid>` (PNG), `GET /v1/players/<uuid>`, `POST /v1/select`. URL: `https://astra-capes.astra-capes-worker.workers.dev`.
+- **Nachweis:** Mojang-Spielerzertifikat (`/player/certificates`, dieselben Schlüssel wie Chat-Signaturen). Der Client signiert `astra-cape:v1:<uuid>:<cape>:<ts>`; der Worker prüft Mojangs Signatur über (UUID, Ablauf, Schlüssel) und die Anfrage-Signatur, lehnt Wiederholungen (Zeitstempel) und Wechsel < 10 s ab. Kein Token und kein Geheimnis verlässt den Client. `hasJoined` scheidet aus: Mojang antwortet Cloudflare Workers mit 403.
+- **Sichtbarkeit im Spiel:** Fabric-Mod Cape Provider (Modrinth `orXAsira`, 1.21–26.3) + eigene Mod **Astra Capes** (nur `fabric.mod.json` mit `custom.cape.url`, kein Code). Astra Mods installiert beide (plus Fabric API) in Fabric/Quilt-Instanzen. Forge/NeoForge: keine Cape-Provider-Version → nur Vorschau im Client, so beschriftet.
 
 ## 9. Backend und Oracle-Server
 
@@ -156,9 +164,10 @@ Gecachter Zustand sofort, Netzwerk danach parallel; Lazy-Loading von Bildern; CP
 | 2–4 | Shell, Design-System, Premium-Fundament, Navigation v2, Tastatur-Navigation | ✅ |
 | 5 | 3D-Skin-Rendering (Steve, MSAA, Licht, Drehen per Maus und Pfeiltasten) | ✅ (Idle-Animation bewusst ausgelassen) |
 | 6 | Microsoft-Auth | Code fertig; echter Login-Test steht aus (Mojang-Freigabe unbekannt) |
-| 7 | Instance-Management | offen |
-| 8 | News über GitHub (Option A) | offen |
-| 9 | Mods / Skins / Capes / Profile-Ausbau | offen |
+| 7 | Instance-Management (+ Loader, Modrinth, Import) | fertig in 0.7.0, Review mit Nutzer offen |
+| 7.1 | Abhängigkeiten, Mod-Updates, Astra Mods (Astra FPS Boost) | fertig in 0.7.1; Welt-Bug: Ursache vermutlich VulkanMod, Test durch Nutzer offen |
+| 8 | News über GitHub (Option A) | fertig in 0.8.0 (Veröffentlichung wartet auf Deploy-Key-Freigabe) |
+| 9 | Mods (global), Skins (Konto), eigene Capes (Cloudflare + Cape Provider) | fertig in 0.9.0 |
 | 10 | Performance | offen |
 | 11 | Testing / Security / Release 1.0 (manuelle Verteilung) | offen |
 

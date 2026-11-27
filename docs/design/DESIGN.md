@@ -70,7 +70,7 @@ Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewäh
 │ ⚑ Capes  │              ░░░░░░░░ Schatten           │ └──────────────┘ │
 │          │            [   ▶  Spielen   ]            │ ▣ Titel · Datum  │
 │ ─────    │            Survival · Fabric 1.21.4      │ ▣ Titel · Datum  │
-│ ✦ 0.5.0  │                                         │                  │
+│ ✦ 0.9.0  │                                         │                  │
 │ ⚙ Einst. │                                         │                  │
 └──────────┴─────────────────────────────────────────┴──────────────────┘
   240                       flexibel                         360
@@ -175,10 +175,30 @@ Bewusst **nicht**: Glow-Rahmen, Partikel, animierter Hintergrund, Server-Banner,
 | Bereich | Leer | Lädt | Fehler |
 |---|---|---|---|
 | Account | „Mit Microsoft anmelden“-Pille | Avatar-/Name-Skeleton | Pille mit Warn-Icon „Sitzung abgelaufen – erneut anmelden“ |
-| Instanzen (Profile) | Karte „Noch keine Instanzen“, Aktion in der Kartenkopfzeile | Zeilen-Skeletons, Erstellen deaktiviert | Toast, Liste bleibt bedienbar |
+| Instanzen (Profile) | Karte „Noch keine Instanzen“, Aktion in der Kartenkopfzeile | Karten-Skeletons, Erstellen deaktiviert | Toast, Liste bleibt bedienbar |
+| Instanzinhalte | Pro Kategorie eigener Satz + Aktion („Noch keine Mods“ → „Mods hinzufügen“); Vanilla/Forge-Shader/fehlende Welt erklären, warum nichts geht | Zeilen-Skeletons | Toast „Änderung nicht möglich“ (z. B. Spiel läuft noch) |
+| Modrinth-Browser | „Keine Treffer“ + „Ohne Versionsfilter suchen“ | 5 Ergebnis-Skeletons, „Mehr laden“ statt Endlos-Scroll | „Modrinth nicht erreichbar“ + „Erneut versuchen“; Install-Fehler direkt an der Karte |
 | Bühne (Start) | Steve, Nametag ausgeblendet, Button „Anmelden, um zu spielen“; angemeldet ohne Instanz: „Zu den Instanzen“ | Skin-Silhouette + dezenter Shimmer | Steve + kleiner Hinweis unter dem Button |
 | News | „Noch keine Neuigkeiten“ (Icon, Satz) | 1 Feature- + 3 Kompakt-Skeletons | „News konnten nicht geladen werden“ + „Erneut versuchen“, zuletzt gecachte News bleiben sichtbar |
 | Spielen | – | Button zeigt Fortschritt „Wird vorbereitet … 42 %“ | Inline-Fehler unter dem Button mit Ursache + Lösung; ist die Lösung „neu anmelden“, **wird der Button selbst zu „Erneut anmelden“** (eine Hauptaktion) |
+
+### Astra Mods und Updates (ab 0.7.1)
+- **Erstellen/Import:** Frage „Möchtest du wichtige Astra Mods hinzufügen?“ als Ja/Nein-Segment (Ja vorausgewählt), darunter je Mod eine ruhige Zeile mit Status („Wird hinzugefügt“, „Benötigt Fabric oder Quilt“). Angekündigte Mods (Astra Visuals) stehen gedämpft mit Tag „Kommt bald“ – kein eigenes Popup.
+- **Mod-Updates:** in der Mod-Zeile eine kleine getönte Pille (Pfeil-nach-oben + neue Versionsnummer, Tooltip „Auf … aktualisieren“); während des Updates Ring + „Wird aktualisiert …“. Über der Liste ein Hinweis „Für N Mods gibt es Updates“ mit „Alle aktualisieren“. Fehler als Toast, die alte Datei bleibt erhalten.
+- **Abhängigkeiten:** schon installierte, passende Abhängigkeiten werden nicht erfragt; in der Bestätigung erscheinen sie als „Bereits installiert“ (Haken). Passt eine installierte nicht, steht der Grund in einer Warnkarte mit „Ersetzen und installieren“ / „Ohne Ersetzen“.
+
+### Mods, Skins, Capes (ab 0.9.0)
+- **Mods:** Seite mit Suchfeld (Lupe im Feld, 300 ms Entprellung), darunter eine Filterzeile aus Auswahllisten (Modloader, Minecraft-Version, Kategorie – Listen kommen von Modrinth) und rechts „Sortieren“; aktive Filter lassen sich mit × zurücksetzen. Ergebnisse als 2-spaltiges Kartenraster: Icon, Name, „von Autor“, zwei Zeilen Beschreibung, Loader-Chips + Versionsbereich („1.16.5 – 26.3“), Downloads + „Aktualisiert …“, Hauptaktion **„Installieren“** (Download-Symbol: sagt, was passiert; „Hinzufügen“ war ungenau). „Mehr laden“ statt Endlos-Scroll.
+- **„Zu welcher Instanz hinzufügen?“:** Dialog mit Mod-Kopf und einer Zeile pro Instanz. Der Zustand steht in Worten rechts: „Installieren“, „Installiert“ (Haken, nicht wählbar), „Update auf …“ (Pfeil, wählbar), „Nicht kompatibel“ + Grund (gedämpft, nicht wählbar), „Wird geprüft …“, „Wird installiert … 42 %“. Nichts wird automatisch gewählt. Abhängigkeiten/Konflikte zeigen dieselbe Bestätigung wie im Instanz-Browser. Ohne Instanz: Hinweis + „Instanz erstellen“ (führt zu Profile).
+- **Skins:** links eine Karte mit 3D-Vorschau (ziehen zum Drehen), Name, Classic/Slim-Segment, „Aktivieren“ (setzt den Skin über Mojang auf dem Konto) bzw. „Aktiv auf deinem Konto“; „Aus Bibliothek entfernen“ dezent mit Rückfrage. Rechts die Bibliothek als 4-spaltiges Raster aus Pixel-Vorderansichten; „Aktiv“ steht als Text mit Haken, ausgewählt = violette Kontur. Ist der Kontoskin nicht in der Bibliothek, bietet ein Hinweis „Speichern“ an.
+- **Capes:** links die 3D-Vorschau mit dem eigenen Skin in Rückansicht und dem gewählten Cape, Name, Beschreibung, „Cape anlegen“ / „Cape ablegen“; unten ehrlich, wo es sichtbar ist (Fabric + Cape Provider + Astra Capes; Forge/NeoForge nur in der Vorschau). Rechts Kategorie-Segmente + Suche und ein 3-spaltiges Raster (Außenseite des Capes in Pixeln, Name, Zustand in Worten: „Angelegt“, „Nicht freigeschaltet“ mit Schloss, sonst Kategorie).
+- **3D:** ein Renderer für Start, Skins und Capes; das Cape ist ein Quader 10 × 16 × 1 am Rücken, leicht nach hinten geneigt, mit eigener Textur (64 × 32 oder HD). Pro Seite nur eine 3D-Ansicht, Raster sind 2D – kein GPU-Aufwand im Leerlauf.
+
+### Instanzen (ab 0.7.0)
+- **Ort:** ausschließlich Profile. Übersicht = Kartenraster (3 Spalten, Thumbnail-Verlauf stabil pro Instanz, Name, „Loader · Version“, „N Mods · Gespielt vor …“). Eine Hauptaktion: „Neue Instanz erstellen“.
+- **Dialoge:** zentriert über abgedunkelter App (`scrim`), Schließen-X + Esc, Klick auf den Hintergrund schließt nicht (keine verlorenen Eingaben). Erstellen in zwei Schritten mit Schrittanzeige; inkompatible Loader sind sichtbar, aber gesperrt, mit Grund darunter.
+- **Instanzansicht:** „← Profile“ oben links (Sidebar bleibt auf Profile; erneuter Klick auf Profile führt zur Übersicht), Kopf mit Spielen (primär), Einstellungen, Ordner. Kategorien als Segment-Control mit Anzahl, Suchfeld, „… hinzufügen“ folgt der Kategorie.
+- **Zerstörerisch** (Entfernen, Instanz löschen): immer Bestätigung, Umrandung im Fehlerton – nie ein gefüllter roter Button.
 
 ### Erkenntnisse aus dem Mockup-Review
 - Toast oben rechts auf der Bühne verdeckte den Nametag, unten links den Inline-Fehler → feste Position unten rechts über der News-Spalte.

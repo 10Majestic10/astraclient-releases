@@ -191,61 +191,75 @@ T13–T16 (signiertes Manifest, `xtask release`, Update-Flow, Rollback) sind ges
 
 ---
 
-## Phase 8 – Instance-Management
+## Phase 8 – Instance-Management — ✅ umgesetzt in Vorabversion 0.7.0 (Plan-Phase 7)
 
-### [ ] T21: Download-Manager
-**Description:** Parallele Downloads (Semaphore), Streaming in `.part` mit Hash-Prüfung, atomares Rename, Retry mit Backoff, Fortschritts-Channel.
-**Acceptance criteria:**
-- [ ] Hash-Fehler → Retry, danach Fehler; `.part` nie als fertig gewertet (Test)
-**Verification:** `cargo test -p astra-core`
-**Dependencies:** T06 · **Files:** `crates/astra-core/src/download.rs` · **Scope:** S
+### [x] T21: Download-Manager
+Parallel (8), SHA-1-geprüft, atomar geschrieben (`name.ext.tmp`, kollisionsfrei – Test), 3 Versuche, Fortschritt pro Datei. `astra-core/src/minecraft/download.rs`.
 
-### [ ] T22: Versionen, Assets, Libraries, Java-Runtime
-**Description:** Piston-Meta-Manifest, Versions-JSON, Assets/Libraries in `shared\`, passende Java-Runtime aus Mojangs Runtime-Manifest.
-**Acceptance criteria:**
-- [ ] Vollständiger Download einer Vanilla-Version, alle Hashes geprüft
-- [ ] Zweiter Download derselben Version lädt nichts neu
-**Verification:** Integrationstest (ignored, mit Netz) + manuell
-**Dependencies:** T21 · **Files:** `crates/astra-mc/src/{manifest,version,assets,java}.rs` · **Scope:** M
+### [x] T22: Versionen, Assets, Libraries, Java-Runtime
+Mojang-Manifest (offline: Cache), Versions-JSON inkl. Vererbung, Regeln/Argumente, Assets (auch Legacy), Log4j-Konfiguration, Java aus Mojangs Runtime-Manifest. Zweiter Start lädt nichts neu.
 
-### [ ] T23: Instanzen anlegen und starten
-**Description:** `instances\<uuid>\instance.toml` + eigenes `game\`; Launch-Argumente auflösen, Prozess starten/stoppen, Log-Capture.
-**Acceptance criteria:**
-- [ ] Vanilla startet und ist online spielbar (mit Login aus T19)
-- [ ] Zwei Instanzen teilen keine veränderlichen Dateien (Test)
-**Verification:** Standard + manueller Spielstart
-**Dependencies:** T22, T19 · **Files:** `crates/astra-mc/src/{instance,launch}.rs` · **Scope:** M
+### [x] T23: Instanzen anlegen und starten
+`instances\<id>\instance.toml` + `minecraft\`; Start mit frischem Token, Log nach `logs\launcher.log`, früher Absturz → verständlicher Fehler. Smoke-Test (ignored, echtes Netz): Vanilla 1.21.4, Fabric 1.21.4, NeoForge 1.21.1 laufen 45 s stabil.
 
-### [ ] T24: Instanz-Chips und Spielen-Button
-**Description:** Topbar-Chips (Icon + Name, „+“-Chip mit Anlegen-Dialog), Auswahl; „Spielen“-Button in Profile startet ausgewählte Instanz, Fortschritt/Status sichtbar.
-**Acceptance criteria:**
-- [ ] Anlegen, Auswählen, Starten, Stoppen aus der UI
-- [ ] Button deaktiviert mit Hinweis ohne Login/Instanz
-**Verification:** Manuell
-**Dependencies:** T23, T20 · **Files:** `crates/astra-app/src/views/{topbar,instances,profile}.rs` · **Scope:** M
+### [x] T24: Instanzen unter Profile + Spielen
+Kartenraster, „Neue Instanz erstellen“ (Eigenes Profil / Aus Datei), Instanzansicht, Spielen mit Fortschritt auf Profile und Start.
+
+### [x] T29: Loader
+Fabric/Quilt über Meta-API, Forge (≥ 1.13) und NeoForge über den offiziellen Installer (headless). Inkompatible Kombinationen im Dialog gesperrt mit Grund.
+
+### [x] T30: Inhalte + Modrinth
+Mods/Resourcepacks/Shader/Datapacks (pro Welt) mit Metadaten, an/aus (Mods), Entfernen mit Bestätigung; Modrinth-Browser mit Instanz-Filtern, Sortierung, „Mehr laden“, Abhängigkeiten, Erkennung installierter Inhalte per Hash; Iris-Installation für Shader.
+
+### [x] T30b: Import
+`.mrpack` (Hosts/Hash/Pfade geprüft), Prism/MultiMC (.zip), CurseForge (.zip: ohne Mod-Downloads, Hinweis).
+
+### [x] T30c: Instanz-Einstellungen
+Name, Version, Loader (+ Version), Java automatisch/eigener Pfad, RAM (Grenze = System-RAM), JVM-Argumente, Fenstergröße/Vollbild, Ordner öffnen, Löschen mit Bestätigung.
 
 ### Checkpoint Phase 8
-- [ ] Vom leeren Rechner bis ins Spiel nur über Astra · Review mit Nutzer
+- [x] Vom leeren Rechner bis ins Spiel nur über Astra (Smoke-Test)
+- [ ] Review mit Nutzer (echter Login, Modrinth-Installation, Import)
+
+Offen/später: CurseForge-Downloads (API-Schlüssel), Instanz-Icons, Export, Forge < 1.13.
+
+---
+
+## Phase 7.1 — ✅ umgesetzt in Vorabversion 0.7.1
+
+### [x] Abhängigkeiten mit echtem Instanzzustand
+Installierte Inhalte werden zum Installationszeitpunkt per Hash bei Modrinth erkannt (nicht mehr nur die aktuelle Kategorie, kein Wettlauf mit dem Laden). Passende Abhängigkeiten → keine Rückfrage; unpassende (Version/Loader, exakt geforderte Version) → Konflikt mit Ersetzen-Option. Tests + Live-Check (Continuity: Fabric API „bereits installiert“).
+
+### [x] Mod-Updates
+`version_files/update` mit Loader + Minecraft-Version der Instanz; nie Downgrades; neue Abhängigkeiten werden mitinstalliert; neue Datei wird hash- und inhaltsgeprüft, erst dann ersetzt sie die alte (deaktivierte bleiben deaktiviert).
+
+### [x] Astra Mods + Astra FPS Boost
+Eigene Fabric-Mod (`mods/astra-fps-boost`, Java, Mojang-Namen; Builds für 1.21.7–1.21.11 und 26.1–26.3), im Launcher eingebettet. Funktionen: FPS-Grenze neuer Instanzen aufheben, Hintergrund-Drosselung (30 FPS ohne Fokus), Telemetrie aus, ZGC-Profil. Messung 1.21.11, 1280×720, eigene Welt (45 s nach 15 s Aufwärmen): neue Vanilla-Instanz 112 FPS → mit Astra FPS Boost 585–663 FPS. Ohne Mod, aber gleiche Einstellungen: 578–678 FPS (der Mod-Code selbst ist FPS-neutral). ZGC: 0,1 %-Perzentil 10,4–11,1 ms statt 12,7–13,6 ms. Netzwerk: nichts zu gewinnen (Vanilla setzt TCP_NODELAY), nur weniger Telemetrie-Requests.
+
+### [x] Startparameter pro Instanz (Einstellungen → Erweitert)
+
+### [ ] Welt-Bug „Instanz schließt nach Speichern“
+Analyse: Launcher unbeteiligt (Exit-Code 0, sauberes `Stopping!` direkt nach dem Speichern, keine Start-/Stop-Signale vom Launcher). Verdacht VulkanMod 0.6.8 + Not Enough Vulkan. Gegenprobe durch Nutzer (beide deaktivieren) steht aus.
 
 ---
 
 ## Phase 9 – News + Admin (Option A gewählt: GitHub, kein eigener Server – siehe plan.md §8)
 
-### [ ] T25: News-Repo und Format *(Nutzer legt privates Repo `astraclient-news` an)*
+### [x] T25: News-Repo und Format — ✅ `10Majestic10/astraclient-news` (privat), README als Admin-Anleitung
 **Description:** Eine Markdown-Datei pro News mit Kopfdaten (`title`, `publish_at`, `status: draft|published|retracted`, optional `image`); Bildordner; Beispiel-News; Kurzanleitung für Admins (Erstellen, Bearbeiten, Löschen, Veröffentlichen, Zurückziehen im GitHub-Web-Editor).
 **Acceptance criteria:**
 - [ ] Ein Admin kann ohne Claude Code und ohne Client eine News anlegen und zurückziehen
 - [ ] Repo privat, 2FA und Branch-Schutz aktiv
 **Dependencies:** None · **Files:** (News-Repo) `news/*.md`, `README.md` · **Scope:** S
 
-### [ ] T26: Build-Action: prüfen + `news.json` veröffentlichen
+### [x] T26: Build-Action: prüfen + `news.json` veröffentlichen — ✅ `scripts/build.mjs` + 4 Tests; Ziel: `gh-pages` von `astraclient-releases` per Deploy-Key
 **Description:** GitHub Action bei Push und stündlich: validiert jede Datei (Pflichtfelder, Datum, Status, Bildtyp ≤ 1 MB), baut `news.json` nur aus `published` mit `publish_at <= jetzt`, veröffentlicht mit Bildern auf GitHub Pages.
 **Acceptance criteria:**
 - [ ] Entwürfe, zurückgezogene und zukünftige News erscheinen nie in `news.json` (Test mit Beispieldateien)
 - [ ] Ungültige Datei → Build rot, bisherige `news.json` bleibt online
 **Dependencies:** T25 · **Files:** (News-Repo) `.github/workflows/publish.yml`, Build-Skript · **Scope:** M
 
-### [ ] T28: News-Panel im Client
+### [x] T28: News-Panel im Client — ✅ `astra-core::news` (ETag, Cache, Zeitfilter, Bildprüfung), Lesansicht mit Markdown ohne Roh-HTML, Links nur nach Bestätigung
 **Description:** Rechte Spalte mit Karten (Bild lazy, Titel, Datum), Detailansicht, Cache + Revalidierung; Markdown ohne Roh-HTML; Links nur nach Bestätigung.
 **Acceptance criteria:**
 - [ ] Offline → gecachte News, kein Fehler-Popup
@@ -258,19 +272,15 @@ T13–T16 (signiertes Manifest, `xtask release`, Update-Flow, Rollback) sind ges
 
 ---
 
-## Phase 10 – Mods / Skins / Capes / Profile-Ausbau
+## Phase 10 – Mods / Skins / Capes / Profile-Ausbau — ✅ umgesetzt in Vorabversion 0.9.0 (Plan-Phase 9)
 
-### [ ] T29: Fabric-Loader für Instanzen
-**Acceptance criteria:** [ ] Fabric-Instanz anlegen + starten · **Dependencies:** T23 · **Scope:** S
+### [x] T29: Fabric-Loader für Instanzen — ✅ seit 0.7.0
 
-### [ ] T30: Mods-Ansicht (Modrinth, pro Instanz)
-**Acceptance criteria:** [ ] Suchen, installieren, entfernen, aktivieren/deaktivieren; Hash-geprüft · **Dependencies:** T29 · **Scope:** M
+### [x] T30: Mods-Ansicht — ✅ global über ganz Modrinth (`mods/`): Suche (300 ms entprellt, Generationszähler gegen veraltete Antworten), Filter Modloader/Version/Kategorie (Listen von Modrinth), Sortierung, „Mehr laden“, Icon-Cache, Lade-/Leer-/Fehlerzustände. „Installieren“ öffnet „Zu welcher Instanz hinzufügen?“ mit Zustand pro Instanz (Installiert / Update / Nicht kompatibel + Grund); Plan mit Abhängigkeiten/Konflikten wie im Instanz-Browser (gemeinsames `ui::plan_review`). Live geprüft: Sodium → Fabric 1.21.11, danach Iris ohne Rückfrage (Sodium erkannt).
 
-### [ ] T31: Skins-Ansicht
-**Acceptance criteria:** [ ] Skin hochladen (Classic/Slim), Vorschau im 3D-Viewer, aktiv setzen via Mojang-API · **Dependencies:** T20 · **Scope:** M
+### [x] T31: Skins-Ansicht — ✅ Bibliothek (`astra-core::skins`, validiert + neu kodiert, SHA-1 als Name, Duplikate zusammengeführt), 3D-Vorschau, Classic/Slim, Entfernen mit Rückfrage, Kontoskin als „Aktiv“ erkannt (Pixelvergleich) und speicherbar. „Aktivieren“ = Mojang-API (`/minecraft/profile/skins`, Multipart). *Nicht live ausgelöst (würde den echten Kontoskin ändern).*
 
-### [ ] T32: Capes-Ansicht
-**Acceptance criteria:** [ ] Besessene Capes anzeigen, aktiv setzen/entfernen, Cape im 3D-Modell · **Dependencies:** T31 · **Scope:** S
+### [x] T32: Capes-Ansicht — ✅ **eigene** Astra-Capes statt Mojang-Capes: Katalog-Repo + GitHub Pages, Cloudflare Worker + KV, Nachweis per Mojang-Spielerzertifikat, Galerie mit Kategorien/Suche/Sperren, Cape im 3D-Modell. Sichtbarkeit im Spiel: Cape Provider + Mod „Astra Capes“ (Astra Mods). Live geprüft: Cape setzen → Textur über die Cape-Provider-URL → zurücksetzen. *Im Spiel (Cape Provider rendert das Cape) noch nicht gesehen.*
 
 ### [ ] T33: Profile-Ausbau
 **Acceptance criteria:** [ ] Account-Details, Spielzeit pro Instanz, zuletzt gespielt · **Dependencies:** T24 · **Scope:** S

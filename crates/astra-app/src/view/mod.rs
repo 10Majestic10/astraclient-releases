@@ -1,8 +1,7 @@
 //! Screen regions (DESIGN.md §10). Each takes only the data it shows; `App` owns state and wiring.
-//! Pages: `start` (home + news), `profile` (instances), `coming_soon` for the rest.
+//! Pages: `start` (home + news), Profile lives in `crate::instances`, `coming_soon` for the rest.
 
 pub mod news;
-pub mod profile;
 pub mod sidebar;
 pub mod stage;
 pub mod start;

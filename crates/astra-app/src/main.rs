@@ -2,12 +2,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod capes;
 mod icon;
+mod instances;
 mod model;
+mod mods;
 mod platform;
 mod route;
 mod shortcuts;
 mod skin;
+mod skins;
 mod theme;
 mod view;
 mod widget;
@@ -32,6 +36,13 @@ fn main() -> iced::Result {
         size: Size::new(config.window.width, config.window.height),
         min_size: Some(Size::new(WindowConfig::MIN_WIDTH, WindowConfig::MIN_HEIGHT)),
         position: window::Position::Centered,
+        // The white Astra star (same artwork as the .exe icon).
+        icon: window::icon::from_rgba(
+            include_bytes!("../../../assets/app/astra-64.rgba").to_vec(),
+            64,
+            64,
+        )
+        .ok(),
         ..Default::default()
     };
 

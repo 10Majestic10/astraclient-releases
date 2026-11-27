@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct Config {
     pub window: WindowConfig,
+    /// Instance the Start page plays (last opened or played on Profile).
+    pub last_instance: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -95,6 +97,7 @@ mod tests {
                 width: 1600.0,
                 height: 900.0,
             },
+            last_instance: Some("survival".into()),
         };
         c.save(&path).unwrap();
         assert_eq!(Config::load(&path), c);

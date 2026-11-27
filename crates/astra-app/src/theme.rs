@@ -3,7 +3,8 @@
 
 use std::time::Duration;
 
-use iced::widget::{button, container, rule};
+use iced::overlay::menu;
+use iced::widget::{button, container, pick_list, rule, text_input};
 use iced::{Background, Border, Color, Font, Radians, Shadow, Theme, Vector, font, gradient};
 
 /// Colour tokens. Components use these names, never raw hex.
@@ -456,30 +457,6 @@ pub fn secondary(_: &Theme, status: button::Status) -> button::Style {
     )
 }
 
-/// Glass square next to the primary action.
-/// Selectable row/pill (instance list on Profile).
-pub fn pill(active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
-    move |_, status| {
-        let hovered = is_hovered(status);
-        let (background, stroke) = if active {
-            (Some(color::GLASS.into()), color::STROKE_STRONG)
-        } else if hovered {
-            (Some(color::HOVER.into()), Color::TRANSPARENT)
-        } else {
-            (None, Color::TRANSPARENT)
-        };
-        plain_button(
-            if active || hovered {
-                color::TEXT
-            } else {
-                color::TEXT_SECONDARY
-            },
-            background,
-            border(stroke, radius::CONTROL),
-        )
-    }
-}
-
 /// Account chip and sign-in pill (rounded, glass).
 pub fn chip(emphasis: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |_, status| {
@@ -556,6 +533,192 @@ pub fn news_row(_: &Theme, status: button::Status) -> button::Style {
             radius::CARD,
         ),
     )
+}
+
+// ---------- instances (Phase 7) ----------
+
+/// Thumbnail gradient for an instance, stable per id (no user images yet).
+pub fn instance_colors(id: &str) -> (Color, Color) {
+    type Rgb = (u8, u8, u8);
+    const PAIRS: [(Rgb, Rgb); 6] = [
+        ((0x5B, 0x3F, 0xC4), (0x2F, 0xA5, 0x8F)),
+        ((0xC5, 0x8F, 0x3A), (0x5B, 0x2F, 0x8F)),
+        ((0x3F, 0x6F, 0xC4), (0x8B, 0x5C, 0xF6)),
+        ((0x2F, 0x8F, 0x6B), (0x1E, 0x3A, 0x5C)),
+        ((0x8B, 0x5C, 0xF6), (0xE8, 0xA0, 0xBF)),
+        ((0x4C, 0x6E, 0x9E), (0x2A, 0x1B, 0x5C)),
+    ];
+    let hash = id
+        .bytes()
+        .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b)));
+    let ((r1, g1, b1), (r2, g2, b2)) = PAIRS[hash as usize % PAIRS.len()];
+    (Color::from_rgb8(r1, g1, b1), Color::from_rgb8(r2, g2, b2))
+}
+
+/// Dims the app behind a dialog.
+pub fn scrim(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Color::from_rgba(0.02, 0.01, 0.04, 0.72).into()),
+        ..Default::default()
+    }
+}
+
+pub fn dialog(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(color::RAISED.into()),
+        border: border(color::STROKE_STRONG, radius::PANEL),
+        shadow: shadow_e2(),
+        text_color: Some(color::TEXT),
+        ..Default::default()
+    }
+}
+
+/// Large selectable card (instance grid, creation choices, search results).
+pub fn tile(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, status| {
+        let hovered = is_hovered(status);
+        button::Style {
+            background: Some(
+                if selected {
+                    color::ACCENT_SOFT.scale_alpha(1.4)
+                } else {
+                    color::RAISED
+                }
+                .into(),
+            ),
+            text_color: color::TEXT,
+            border: border(
+                if selected {
+                    color::ACCENT.scale_alpha(0.6)
+                } else if hovered {
+                    color::STROKE_STRONG
+                } else {
+                    color::STROKE_SUBTLE
+                },
+                radius::CARD,
+            ),
+            shadow: if hovered && !matches!(status, button::Status::Disabled) {
+                shadow_e2()
+            } else {
+                Shadow::default()
+            },
+            snap: true,
+        }
+    }
+}
+
+/// Segmented control / tabs: the active segment is tinted, disabled ones are faded.
+pub fn segment(active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, status| {
+        let disabled = matches!(status, button::Status::Disabled);
+        let hovered = is_hovered(status);
+        let text = if disabled {
+            color::TEXT_MUTED.scale_alpha(0.55)
+        } else if active || hovered {
+            color::TEXT
+        } else {
+            color::TEXT_SECONDARY
+        };
+        let background = if active {
+            Some(color::ACCENT_SOFT.scale_alpha(1.6).into())
+        } else if hovered && !disabled {
+            Some(color::HOVER.into())
+        } else {
+            None
+        };
+        plain_button(
+            text,
+            background,
+            border(
+                if active {
+                    color::ACCENT.scale_alpha(0.5)
+                } else {
+                    Color::TRANSPARENT
+                },
+                radius::CONTROL,
+            ),
+        )
+    }
+}
+
+/// Destructive action: outlined in the error tone, never a filled red button.
+pub fn danger(_: &Theme, status: button::Status) -> button::Style {
+    plain_button(
+        color::ERROR,
+        is_hovered(status).then_some(color::ERROR_TINT.into()),
+        border(color::ERROR_EDGE, radius::CONTROL),
+    )
+}
+
+/// Ghost icon button (close, back, overflow).
+pub fn ghost(_: &Theme, status: button::Status) -> button::Style {
+    let hovered = is_hovered(status);
+    plain_button(
+        if hovered {
+            color::TEXT
+        } else {
+            color::TEXT_SECONDARY
+        },
+        hovered.then_some(color::HOVER.into()),
+        Border {
+            radius: radius::CONTROL.into(),
+            ..Default::default()
+        },
+    )
+}
+
+pub fn input(_: &Theme, status: text_input::Status) -> text_input::Style {
+    let focused = matches!(status, text_input::Status::Focused { .. });
+    let hovered = matches!(
+        status,
+        text_input::Status::Hovered | text_input::Status::Focused { is_hovered: true }
+    );
+    text_input::Style {
+        background: color::GLASS.into(),
+        border: border(
+            if focused {
+                color::ACCENT.scale_alpha(0.7)
+            } else if hovered {
+                color::STROKE_STRONG
+            } else {
+                color::STROKE_SUBTLE
+            },
+            radius::CONTROL,
+        ),
+        icon: color::TEXT_MUTED,
+        placeholder: color::TEXT_MUTED,
+        value: color::TEXT,
+        selection: color::ACCENT.scale_alpha(0.35),
+    }
+}
+
+pub fn select(_: &Theme, status: pick_list::Status) -> pick_list::Style {
+    let active = !matches!(status, pick_list::Status::Active);
+    pick_list::Style {
+        text_color: color::TEXT,
+        placeholder_color: color::TEXT_MUTED,
+        handle_color: color::TEXT_SECONDARY,
+        background: color::GLASS.into(),
+        border: border(
+            if active {
+                color::STROKE_STRONG
+            } else {
+                color::STROKE_SUBTLE
+            },
+            radius::CONTROL,
+        ),
+    }
+}
+
+pub fn select_menu(_: &Theme) -> menu::Style {
+    menu::Style {
+        background: color::RAISED.into(),
+        border: border(color::STROKE_STRONG, radius::CONTROL),
+        text_color: color::TEXT_SECONDARY,
+        selected_text_color: color::TEXT,
+        selected_background: color::ACCENT_SOFT.scale_alpha(1.6).into(),
+        shadow: shadow_e2(),
+    }
 }
 
 #[cfg(test)]

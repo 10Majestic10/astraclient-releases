@@ -9,7 +9,10 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let tmp = path.with_extension("tmp");
+    // `name.ext.tmp`, not `name.tmp`: parallel writes of `x.dll` and `x.exe` must not collide.
+    let mut tmp_name = path.file_name().unwrap_or_default().to_owned();
+    tmp_name.push(".tmp");
+    let tmp = path.with_file_name(tmp_name);
     let mut f = std::fs::File::create(&tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;
@@ -28,14 +31,38 @@ mod tests {
         write_atomic(&path, b"one").unwrap();
         write_atomic(&path, b"two").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"two");
-        assert!(!path.with_extension("tmp").exists());
+        assert!(!dir.join("sub").join("a.toml.tmp").exists());
+    }
+
+    #[test]
+    fn same_stem_different_extension_do_not_share_a_temp_file() {
+        let dir = crate::tests::temp_dir("write_atomic_stems");
+        // One writer per file, like parallel downloads (each path is written once at a time).
+        std::thread::scope(|s| {
+            let dir = &dir;
+            s.spawn(move || {
+                for _ in 0..50 {
+                    write_atomic(&dir.join("jimage.dll"), &[1; 4096]).unwrap();
+                }
+            });
+            s.spawn(move || {
+                for _ in 0..50 {
+                    write_atomic(&dir.join("jimage.exe"), &[2; 100]).unwrap();
+                }
+            });
+        });
+        assert_eq!(
+            std::fs::read(dir.join("jimage.dll")).unwrap(),
+            vec![1; 4096]
+        );
+        assert_eq!(std::fs::read(dir.join("jimage.exe")).unwrap(), vec![2; 100]);
     }
 
     #[test]
     fn stale_tmp_from_crash_does_not_break_next_write() {
         let dir = crate::tests::temp_dir("write_atomic_stale");
         let path = dir.join("a.toml");
-        std::fs::write(path.with_extension("tmp"), b"half-writt").unwrap();
+        std::fs::write(dir.join("a.toml.tmp"), b"half-writt").unwrap();
         write_atomic(&path, b"ok").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"ok");
     }

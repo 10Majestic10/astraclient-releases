@@ -1,7 +1,6 @@
-//! What the UI shows. Real data replaces these as the phases land (auth: done, instances, news).
+//! What the UI shows: account, instances, news, background activity. Real data from astra-core;
+//! sample data only for the design preview (`ASTRA_PREVIEW`).
 //! Until then the app shows the honest real state: signed out, no instances, no news.
-
-use iced::Color;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Account {
@@ -19,14 +18,7 @@ pub enum Account {
     },
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Instance {
-    pub name: String,
-    pub loader: String,
-    pub version: String,
-    /// Thumbnail gradient until real instance icons exist.
-    pub colors: (Color, Color),
-}
+pub use astra_core::instance::Instance;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Instances {
@@ -34,15 +26,8 @@ pub enum Instances {
     Ready(Vec<Instance>),
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct NewsItem {
-    pub tag: Option<&'static str>,
-    pub title: &'static str,
-    pub excerpt: &'static str,
-    pub date: &'static str,
-    /// Abstract artwork colours until the backend delivers images.
-    pub art: [Color; 3],
-}
+/// One post from the Astra news feed (astra-core::news).
+pub use astra_core::news::Item as NewsItem;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum News {
@@ -63,7 +48,8 @@ pub struct Activity {
 pub struct Model {
     pub account: Account,
     pub instances: Instances,
-    pub selected_instance: usize,
+    /// Id of the instance Start plays; falls back to the first one.
+    pub selected_instance: Option<String>,
     pub news: News,
     pub activity: Option<Activity>,
     /// Problem that happened in the background (shown as a toast).
@@ -75,7 +61,7 @@ impl Default for Model {
         Self {
             account: Account::SignedOut,
             instances: Instances::Ready(Vec::new()),
-            selected_instance: 0,
+            selected_instance: None,
             news: News::Empty,
             activity: None,
             background_error: None,
@@ -86,7 +72,11 @@ impl Default for Model {
 impl Model {
     pub fn selected(&self) -> Option<&Instance> {
         match &self.instances {
-            Instances::Ready(list) => list.get(self.selected_instance),
+            Instances::Ready(list) => self
+                .selected_instance
+                .as_ref()
+                .and_then(|id| list.iter().find(|i| &i.id == id))
+                .or(list.first()),
             Instances::Loading => None,
         }
     }
@@ -94,21 +84,22 @@ impl Model {
     /// Design preview with clearly labelled sample data: `ASTRA_PREVIEW=signed|loading|error`.
     /// Lets every designed state be reviewed before the real features exist.
     pub fn preview(name: &str) -> Option<Self> {
-        let rgb = Color::from_rgb8;
         let player = "Spielername".to_string();
+        let sample = |id: &str, name: &str, loader, minecraft: &str, mods| Instance {
+            id: id.into(),
+            dir: std::path::PathBuf::new(),
+            config: astra_core::instance::InstanceConfig {
+                name: name.into(),
+                minecraft: minecraft.into(),
+                loader,
+                ..Default::default()
+            },
+            mods,
+        };
+        use astra_core::instance::Loader;
         let instances = vec![
-            Instance {
-                name: "Survival".into(),
-                loader: "Fabric".into(),
-                version: "1.21.4".into(),
-                colors: (rgb(0x5B, 0x3F, 0xC4), rgb(0x2F, 0xA5, 0x8F)),
-            },
-            Instance {
-                name: "Modded".into(),
-                loader: "NeoForge".into(),
-                version: "1.21.1".into(),
-                colors: (rgb(0xC5, 0x8F, 0x3A), rgb(0x5B, 0x2F, 0x8F)),
-            },
+            sample("survival", "Survival", Loader::Fabric, "1.21.4", 34),
+            sample("modded", "Modded", Loader::NeoForge, "1.21.1", 182),
         ];
         let base = Self::default();
         match name {
@@ -144,52 +135,46 @@ impl Model {
 }
 
 fn sample_news() -> Vec<NewsItem> {
-    let rgb = Color::from_rgb8;
+    let item = |id: &str, tag: Option<&str>, title: &str, excerpt: &str, at: &str| NewsItem {
+        id: id.into(),
+        title: title.into(),
+        tag: tag.map(str::to_owned),
+        publish_at: at.into(),
+        image: None,
+        excerpt: excerpt.into(),
+        body: format!(
+            "{excerpt}\n\n## Beispiel\n\n- Markdown mit **Fett** und [Link](https://example.com)"
+        ),
+    };
     vec![
-        NewsItem {
-            tag: Some("Update"),
-            title: "Beispiel: Astra Client 0.2 bringt Skin-Vorschau in 3D",
-            excerpt: "So sieht eine Feature-Meldung aus: Bild, Tag, Titel, zwei Zeilen Auszug und Datum.",
-            date: "21. Nov.",
-            art: [
-                rgb(0x8B, 0x6C, 0xF0),
-                rgb(0x3F, 0xB5, 0xA3),
-                rgb(0x2A, 0x1B, 0x5C),
-            ],
-        },
-        NewsItem {
-            tag: None,
-            title: "Beispiel: Neue Instanz-Vorlagen",
-            excerpt: "",
-            date: "18. Nov.",
-            art: [
-                rgb(0xE9, 0xC7, 0x7B),
-                rgb(0x7C, 0x3A, 0xED),
-                rgb(0x3A, 0x25, 0x63),
-            ],
-        },
-        NewsItem {
-            tag: None,
-            title: "Beispiel: Geplante Server-Wartung",
-            excerpt: "",
-            date: "12. Nov.",
-            art: [
-                rgb(0x6D, 0xD3, 0xC0),
-                rgb(0xA7, 0x8B, 0xFA),
-                rgb(0x1E, 0x2C, 0x52),
-            ],
-        },
-        NewsItem {
-            tag: None,
-            title: "Beispiel: Tipps für bessere FPS",
-            excerpt: "",
-            date: "4. Nov.",
-            art: [
-                rgb(0xC4, 0xB5, 0xFD),
-                rgb(0xE8, 0xA0, 0xBF),
-                rgb(0x2B, 0x1A, 0x48),
-            ],
-        },
+        item(
+            "sample-3d",
+            Some("Update"),
+            "Beispiel: Astra Client 0.2 bringt Skin-Vorschau in 3D",
+            "So sieht eine Feature-Meldung aus: Bild, Tag, Titel, zwei Zeilen Auszug und Datum.",
+            "2026-11-21T10:00:00.000Z",
+        ),
+        item(
+            "sample-templates",
+            None,
+            "Beispiel: Neue Instanz-Vorlagen",
+            "",
+            "2026-11-18T10:00:00.000Z",
+        ),
+        item(
+            "sample-maintenance",
+            None,
+            "Beispiel: Geplante Server-Wartung",
+            "",
+            "2026-11-12T10:00:00.000Z",
+        ),
+        item(
+            "sample-fps",
+            None,
+            "Beispiel: Tipps für bessere FPS",
+            "",
+            "2026-11-04T10:00:00.000Z",
+        ),
     ]
 }
 

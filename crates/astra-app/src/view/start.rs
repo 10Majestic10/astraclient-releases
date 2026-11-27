@@ -25,6 +25,7 @@ pub fn view<'a>(
     skin: &'a SkinState,
     turn: f32,
     pulse: f32,
+    instances: &'a crate::instances::State,
 ) -> Element<'a, Message> {
     let name = match &model.account {
         Account::SignedIn { name } | Account::Expired { name } => Some(name.as_str()),
@@ -57,6 +58,7 @@ pub fn view<'a>(
                     .height(FIGURE_HEIGHT),
                 shader(SkinView {
                     skin: Arc::clone(skin),
+                    cape: None,
                     turn
                 })
                 .width(FIGURE_WIDTH)
@@ -111,16 +113,25 @@ pub fn view<'a>(
             (Account::SignedIn { .. }, Some(i)) => (
                 Some(Icon::Play),
                 "Spielen",
-                Some(Message::Unavailable(
-                    "Das Starten von Minecraft wird gerade entwickelt.",
-                )),
+                Some(Message::Instances(crate::instances::Message::Play(
+                    i.id.clone(),
+                ))),
                 instance_meta(i),
             ),
         };
 
-    // Instance options live on Profile, so Start has exactly one control here.
-    let play =
-        row![container(widget::primary_button(cta_icon, cta, action)).width(iced::Length::Shrink)];
+    // Instance options live on Profile, so Start has exactly one control here. While the
+    // selected instance prepares or runs, the same spot shows its progress.
+    let selected = model.selected();
+    let job = selected.and_then(|i| instances.job(&i.id));
+    let play_button = match (job, selected) {
+        (Some(job), Some(i)) => {
+            let play = Message::Instances(crate::instances::Message::Play(i.id.clone()));
+            crate::instances::ui::play_button(Some(job), true, play.clone(), play)
+        }
+        _ => widget::primary_button(cta_icon, cta, action),
+    };
+    let play = row![container(play_button).width(iced::Length::Shrink)];
 
     let mut hero = column![
         nametag,
@@ -137,6 +148,21 @@ pub fn view<'a>(
     .spacing(space::SM)
     .align_x(Center);
 
+    if let Some(i) = selected
+        && let Some(error) = instances.errors.get(&i.id)
+    {
+        hero = hero.push(Space::new().height(space::XS)).push(
+            container(crate::instances::ui::launch_error(
+                error,
+                Message::Instances(crate::instances::Message::DismissError(i.id.clone())),
+                error
+                    .log
+                    .clone()
+                    .map(|l| Message::Instances(crate::instances::Message::OpenPath(l))),
+            ))
+            .max_width(460),
+        );
+    }
     if let Account::Expired { .. } = model.account {
         hero = hero.push(Space::new().height(space::XS)).push(
             container(
@@ -168,7 +194,12 @@ fn skeleton_figure<'a>(pulse: f32) -> Element<'a, Message> {
 }
 
 fn instance_meta(i: &crate::model::Instance) -> String {
-    format!("{}  ·  {} {}", i.name, i.loader, i.version)
+    format!(
+        "{}  ·  {} {}",
+        i.config.name,
+        i.config.loader.label(),
+        i.config.minecraft
+    )
 }
 
 /// Soft floor shadow, plus (when `body`) a neutral blocky figure drawn flat in 3/4 view.

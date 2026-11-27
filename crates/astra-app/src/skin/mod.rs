@@ -8,12 +8,12 @@ mod mesh;
 
 use std::sync::Arc;
 
+use astra_core::capes::Texture as CapeTexture;
 use astra_core::skin::Skin;
 use glam::{Mat4, Vec3};
 use iced::widget::shader::{self, Action, Viewport};
 use iced::{Event, Point, Rectangle, mouse, wgpu, window};
 
-use crate::app::Message;
 use mesh::Vertex;
 
 /// Resting 3/4 view, like a character select screen.
@@ -36,6 +36,8 @@ pub enum SkinState {
 /// The widget program. `turn` is an extra yaw from the app (intro sweep, arrow keys).
 pub struct SkinView {
     pub skin: Arc<Skin>,
+    /// Astra cape worn by the figure (Capes page).
+    pub cape: Option<Arc<CapeTexture>>,
     pub turn: f32,
 }
 
@@ -57,7 +59,7 @@ impl Default for Orbit {
     }
 }
 
-impl shader::Program<Message> for SkinView {
+impl<M> shader::Program<M> for SkinView {
     type State = Orbit;
     type Primitive = SkinPrimitive;
 
@@ -67,7 +69,7 @@ impl shader::Program<Message> for SkinView {
         event: &Event,
         bounds: Rectangle,
         cursor: mouse::Cursor,
-    ) -> Option<Action<Message>> {
+    ) -> Option<Action<M>> {
         match event {
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 s.drag_from = Some(cursor.position_over(bounds)?);
@@ -106,6 +108,7 @@ impl shader::Program<Message> for SkinView {
     fn draw(&self, s: &Orbit, _: mouse::Cursor, _: Rectangle) -> SkinPrimitive {
         SkinPrimitive {
             skin: Arc::clone(&self.skin),
+            cape: self.cape.clone(),
             yaw: s.yaw + self.turn,
             pitch: s.pitch,
         }
@@ -128,6 +131,7 @@ impl shader::Program<Message> for SkinView {
 #[derive(Debug)]
 pub struct SkinPrimitive {
     skin: Arc<Skin>,
+    cape: Option<Arc<CapeTexture>>,
     yaw: f32,
     pitch: f32,
 }
@@ -177,10 +181,12 @@ pub struct SkinPipeline {
     sampler: wgpu::Sampler,
     uniforms: wgpu::Buffer,
     vertices: wgpu::Buffer,
+    /// Player vertices; the 36 cape vertices follow them in the same buffer.
     vertex_count: u32,
     slim: bool,
-    /// Which skin the bind group shows (pointer identity of the shared `Arc`).
+    /// Which skin and cape the bind group shows (pointer identity of the shared `Arc`s).
     skin_id: usize,
+    cape_id: usize,
     model_group: Option<wgpu::BindGroup>,
     targets: Option<Targets>,
     /// Widget rectangle in physical pixels.
@@ -211,13 +217,15 @@ fn sampler_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
 
 fn vertex_buffer(device: &wgpu::Device, slim: bool) -> (wgpu::Buffer, u32) {
     use wgpu::util::DeviceExt;
-    let vertices = mesh::build(slim);
+    let mut vertices = mesh::build(slim);
+    let count = vertices.len() as u32;
+    vertices.extend(mesh::cape());
     let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("skin vertices"),
         contents: bytemuck::cast_slice(&vertices),
         usage: wgpu::BufferUsages::VERTEX,
     });
-    (buffer, vertices.len() as u32)
+    (buffer, count)
 }
 
 impl shader::Pipeline for SkinPipeline {
@@ -237,6 +245,7 @@ impl shader::Pipeline for SkinPipeline {
                 },
                 texture_entry(1),
                 sampler_entry(2),
+                texture_entry(3),
             ],
         });
         let blit_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -356,6 +365,7 @@ impl shader::Pipeline for SkinPipeline {
             vertex_count,
             slim: false,
             skin_id: 0,
+            cape_id: 0,
             model_group: None,
             targets: None,
             rect: Rectangle::default(),
@@ -364,27 +374,41 @@ impl shader::Pipeline for SkinPipeline {
 }
 
 impl SkinPipeline {
-    fn upload_skin(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, skin: &Arc<Skin>) {
+    fn upload(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        skin: &Arc<Skin>,
+        cape: Option<&Arc<CapeTexture>>,
+    ) {
         use wgpu::util::DeviceExt;
-        let texture = device.create_texture_with_data(
-            queue,
-            &wgpu::TextureDescriptor {
-                label: Some("skin texture"),
-                size: wgpu::Extent3d {
-                    width: 64,
-                    height: 64,
-                    depth_or_array_layers: 1,
+        let make = |label, width, height, rgba: &[u8]| {
+            device.create_texture_with_data(
+                queue,
+                &wgpu::TextureDescriptor {
+                    label: Some(label),
+                    size: wgpu::Extent3d {
+                        width,
+                        height,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
                 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8UnormSrgb,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            },
-            wgpu::util::TextureDataOrder::LayerMajor,
-            &skin.rgba,
-        );
+                wgpu::util::TextureDataOrder::LayerMajor,
+                rgba,
+            )
+        };
+        let texture = make("skin texture", 64, 64, &skin.rgba);
+        // Without a cape a 1x1 stand-in keeps the layout; cape vertices are not drawn then.
+        let cape_texture = match cape {
+            Some(c) => make("cape texture", c.width, c.height, &c.rgba),
+            None => make("no cape", 1, 1, &[0, 0, 0, 0]),
+        };
         self.model_group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("skin bind group"),
             layout: &self.model_layout,
@@ -403,6 +427,12 @@ impl SkinPipeline {
                     binding: 2,
                     resource: wgpu::BindingResource::Sampler(&self.sampler),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(
+                        &cape_texture.create_view(&Default::default()),
+                    ),
+                },
             ],
         }));
         if skin.slim != self.slim {
@@ -410,6 +440,7 @@ impl SkinPipeline {
             self.slim = skin.slim;
         }
         self.skin_id = Arc::as_ptr(skin) as usize;
+        self.cape_id = cape.map_or(0, |c| Arc::as_ptr(c) as usize);
     }
 
     fn ensure_targets(&mut self, device: &wgpu::Device, size: (u32, u32)) {
@@ -476,8 +507,12 @@ impl shader::Primitive for SkinPrimitive {
         bounds: &Rectangle,
         viewport: &Viewport,
     ) {
-        if p.model_group.is_none() || p.skin_id != Arc::as_ptr(&self.skin) as usize {
-            p.upload_skin(device, queue, &self.skin);
+        let cape_id = self.cape.as_ref().map_or(0, |c| Arc::as_ptr(c) as usize);
+        if p.model_group.is_none()
+            || p.skin_id != Arc::as_ptr(&self.skin) as usize
+            || p.cape_id != cape_id
+        {
+            p.upload(device, queue, &self.skin, self.cape.as_ref());
         }
         let scale = viewport.scale_factor();
         p.rect = Rectangle {
@@ -531,7 +566,8 @@ impl shader::Primitive for SkinPrimitive {
             pass.set_pipeline(&p.model_pipeline);
             pass.set_bind_group(0, group, &[]);
             pass.set_vertex_buffer(0, p.vertices.slice(..));
-            pass.draw(0..p.vertex_count, 0..1);
+            let cape = if p.cape_id != 0 { 36 } else { 0 };
+            pass.draw(0..p.vertex_count + cape, 0..1);
         }
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("skin blit pass"),

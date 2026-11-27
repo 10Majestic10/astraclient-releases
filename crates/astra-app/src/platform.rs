@@ -63,6 +63,35 @@ pub fn system_animations_enabled() -> bool {
     true
 }
 
+/// Installed RAM in MB, for the memory slider. `None` if Windows does not say.
+#[cfg(windows)]
+pub fn total_memory_mb() -> Option<u32> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: `status` is a valid, correctly sized struct on our stack.
+    let ok = unsafe { GlobalMemoryStatusEx(&mut status) };
+    (ok != 0).then(|| u32::try_from(status.ullTotalPhys / (1024 * 1024)).unwrap_or(u32::MAX))
+}
+
+#[cfg(not(windows))]
+pub fn total_memory_mb() -> Option<u32> {
+    None
+}
+
+/// Opens an http(s) URL in the default browser. The URL is one argument, never shell-parsed.
+pub fn open_url(url: &str) -> std::io::Result<()> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err(std::io::Error::other("only web links are opened"));
+    }
+    std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", url])
+        .spawn()
+        .map(drop)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "astra_capes",
+  "version": "1.0.0",
+  "name": "Astra Capes",
+  "description": "Shows Astra Client custom capes in game. Registers the Astra cape service with Cape Provider; no own code, no data is sent.",
+  "authors": ["Astra Client"],
+  "contact": {
+    "homepage": "https://github.com/10Majestic10/astraclient-releases"
+  },
+  "license": "MIT",
+  "icon": "assets/astra_capes/icon.png",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.15.0"
+  },
+  "suggests": {
+    "cape-provider": "*"
+  },
+  "custom": {
+    "cape": {
+      "url": "https://astra-capes.astra-capes-worker.workers.dev/v1/capes/$id",
+      "homepage": "https://github.com/10Majestic10/astraclient-releases",
+      "rateLimitedReqPerSec": 20
+    }
+  }
+}

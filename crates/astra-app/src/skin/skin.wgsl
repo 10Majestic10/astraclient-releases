@@ -6,6 +6,7 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> u: Uniforms;
 @group(0) @binding(1) var skin: texture_2d<f32>;
 @group(0) @binding(2) var nearest: sampler;
+@group(0) @binding(3) var cape: texture_2d<f32>;
 
 struct VsOut {
     @builtin(position) clip: vec4<f32>,
@@ -31,9 +32,16 @@ fn vs_main(
 
 @fragment
 fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
-    let texel = textureSample(skin, nearest, i.uv);
+    let skin_texel = textureSample(skin, nearest, i.uv);
+    let cape_texel = textureSample(cape, nearest, i.uv);
+    // overlay 2 = cape vertices (own texture); both are sampled for uniform control flow.
+    let is_cape = i.overlay > 1.5;
+    let texel = select(skin_texel, cape_texel, is_cape);
+    if (is_cape && texel.a < 0.1) {
+        discard;
+    }
     // Outer layer: transparent pixels are holes. Base layer ignores alpha, as in the game.
-    if (i.overlay > 0.5 && texel.a < 0.5) {
+    if (i.overlay > 0.5 && i.overlay < 1.5 && texel.a < 0.5) {
         discard;
     }
     let n = normalize(i.normal);

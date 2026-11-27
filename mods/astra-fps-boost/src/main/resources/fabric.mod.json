@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "astra_fps_boost",
+  "version": "${version}",
+  "name": "Astra FPS Boost",
+  "description": "Offizielle Astra-Mod: hebt die FPS-Grenze neuer Instanzen auf, drosselt das Spiel im Hintergrund und schaltet Telemetrie ab. Keine Fake-FPS, keine Eingriffe in Serverregeln.",
+  "authors": ["Astra Client"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": ["net.astraclient.fpsboost.AstraFpsBoost"]
+  },
+  "mixins": ["astra_fps_boost.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft}",
+    "java": "${java}"
+  }
+}

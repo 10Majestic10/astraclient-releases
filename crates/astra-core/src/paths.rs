@@ -28,6 +28,17 @@ impl Paths {
         self.root.join("logs")
     }
 
+    /// One folder per Minecraft instance (worlds, mods, settings).
+    pub fn instances_dir(&self) -> PathBuf {
+        self.root.join("instances")
+    }
+
+    /// Game files every instance shares: versions, libraries, assets, Java runtimes.
+    /// Re-downloadable, laid out like the official launcher's folder.
+    pub fn shared_dir(&self) -> PathBuf {
+        self.root.join("shared")
+    }
+
     /// Re-downloadable data (skins, later news). Safe to delete at any time.
     pub fn cache_dir(&self) -> PathBuf {
         self.root.join("cache")
