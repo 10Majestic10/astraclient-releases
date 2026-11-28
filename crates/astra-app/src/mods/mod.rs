@@ -51,7 +51,7 @@ pub enum Message {
     Category(String),
     ResetFilters,
     Tags(Result<(Vec<String>, Vec<String>), String>),
-    Icon(String, Option<Vec<u8>>),
+    Icon(String, Option<image::Handle>),
     /// Open the "which instance?" dialog for this hit.
     Install(String),
     Picker(picker::Message),
@@ -164,8 +164,10 @@ impl State {
                     let cache = self.cache_dir.clone();
                     Task::perform(
                         async move {
-                            let bytes = modrinth::icon(&url, &cache).await;
-                            (url, bytes)
+                            let icon = modrinth::icon(&url, &cache)
+                                .await
+                                .and_then(|b| crate::widget::thumbnail(&b, 112));
+                            (url, icon)
                         },
                         |(u, b)| Message::Icon(u, b),
                     )
@@ -254,8 +256,8 @@ impl State {
             }
             // Without the lists the filters stay at "Alle"; search still works.
             Message::Tags(Err(e)) => tracing::warn!("modrinth tags unavailable: {e}"),
-            Message::Icon(url, Some(bytes)) => {
-                self.icons.insert(url, image::Handle::from_bytes(bytes));
+            Message::Icon(url, Some(handle)) => {
+                self.icons.insert(url, handle);
             }
             Message::Icon(..) => {}
             Message::Install(project) => {

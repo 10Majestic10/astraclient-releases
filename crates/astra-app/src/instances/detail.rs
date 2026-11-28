@@ -22,7 +22,11 @@ use crate::widget;
 #[derive(Debug, Clone)]
 pub enum Message {
     Tab(Kind),
-    Loaded(u64, HashMap<Kind, Vec<Item>>, Vec<String>),
+    Loaded(
+        u64,
+        HashMap<Kind, Vec<(Item, Option<image::Handle>)>>,
+        Vec<String>,
+    ),
     Filter(String),
     Toggle(Item, bool),
     AskRemove(Item),
@@ -101,7 +105,20 @@ impl Detail {
                 tokio::task::spawn_blocking(move || {
                     let items = Kind::ALL
                         .iter()
-                        .map(|&k| (k, content::scan(&dir, k)))
+                        .map(|&k| {
+                            // Icons shrunk here, off the UI thread (jar icons are often 512 px).
+                            let list = content::scan(&dir, k)
+                                .into_iter()
+                                .map(|i| {
+                                    let icon = i
+                                        .icon
+                                        .as_deref()
+                                        .and_then(|b| crate::widget::thumbnail(b, 80));
+                                    (i, icon)
+                                })
+                                .collect();
+                            (k, list)
+                        })
                         .collect();
                     (items, content::worlds(&dir))
                 })
@@ -169,10 +186,7 @@ impl Detail {
                             .map(|(k, list)| {
                                 let rows = list
                                     .into_iter()
-                                    .map(|item| Row {
-                                        icon: item.icon.clone().map(image::Handle::from_bytes),
-                                        item,
-                                    })
+                                    .map(|(item, icon)| Row { icon, item })
                                     .collect();
                                 (k, rows)
                             })

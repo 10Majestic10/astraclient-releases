@@ -762,13 +762,35 @@ pub async fn apply_update(
 }
 
 /// SHA-1 of every installed file of this kind (for recognising Modrinth projects).
+/// Hashes are remembered per file (path, size, modification time): opening a dialog or an
+/// instance again does not re-read hundreds of megabytes of jars.
 pub fn local_hashes(game_dir: &Path, kind: Kind) -> HashMap<String, PathBuf> {
-    crate::instance::content::scan(game_dir, kind)
+    type Stamp = (u64, Option<std::time::SystemTime>);
+    // shortcut: grows with every file ever hashed in this run (a few thousand entries at most); add eviction if instances get huge.
+    static MEMO: Mutex<Option<HashMap<PathBuf, (Stamp, String)>>> = Mutex::new(None);
+    crate::instance::content::paths(game_dir, kind)
         .into_iter()
-        .filter(|i| i.path.is_file())
-        .filter_map(|i| {
-            let bytes = std::fs::read(&i.path).ok()?;
-            Some((crate::minecraft::sha1_hex(&bytes), i.path))
+        .filter_map(|path| {
+            let meta = std::fs::metadata(&path).ok().filter(|m| m.is_file())?;
+            let stamp = (meta.len(), meta.modified().ok());
+            let known = MEMO.lock().ok().and_then(|m| {
+                m.as_ref()?
+                    .get(&path)
+                    .filter(|(s, _)| *s == stamp)
+                    .map(|(_, h)| h.clone())
+            });
+            let sha1 = match known {
+                Some(h) => h,
+                None => {
+                    let h = crate::minecraft::sha1_hex(&std::fs::read(&path).ok()?);
+                    if let Ok(mut m) = MEMO.lock() {
+                        m.get_or_insert_default()
+                            .insert(path.clone(), (stamp, h.clone()));
+                    }
+                    h
+                }
+            };
+            Some((sha1, path))
         })
         .collect()
 }
@@ -806,6 +828,31 @@ pub async fn icon(url: &str, cache_dir: &Path) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remembered_hashes_follow_file_changes() {
+        let game = crate::tests::temp_dir("hash_memo");
+        let mods = game.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        let jar = mods.join("a.jar");
+        std::fs::write(&jar, b"first").unwrap();
+        std::fs::write(mods.join("notes.txt"), b"x").unwrap();
+        let first = local_hashes(&game, Kind::Mod);
+        assert_eq!(first.len(), 1, "only jars count");
+        assert_eq!(
+            local_hashes(&game, Kind::Mod),
+            first,
+            "same file, same hash"
+        );
+        // Replaced by another version (different size): hashed again.
+        std::fs::write(&jar, b"second version").unwrap();
+        let second = local_hashes(&game, Kind::Mod);
+        assert_ne!(second.keys().next(), first.keys().next());
+        assert_eq!(
+            second.keys().next().unwrap(),
+            &crate::minecraft::sha1_hex(b"second version")
+        );
+    }
 
     fn query(kind: Kind, loader: Option<Loader>) -> Query {
         Query {
@@ -1007,6 +1054,40 @@ mod live {
                 .collect::<Vec<_>>(),
             plan.satisfied,
             plan.conflicts.len()
+        );
+    }
+
+    /// Phase 10: cost of reading a big modpack (copies of real jars from ASTRA_BENCH_JARS, x4).
+    /// `ASTRA_BENCH_JARS=… cargo test --release -p astra-core bench_big_modpack -- --ignored --nocapture`
+    #[test]
+    #[ignore = "benchmark, needs real jars"]
+    fn bench_big_modpack() {
+        let src = std::path::PathBuf::from(std::env::var("ASTRA_BENCH_JARS").unwrap());
+        let game = crate::tests::temp_dir("bench_modpack");
+        let mods = game.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        let mut bytes = 0;
+        for copy in 0..4 {
+            for e in std::fs::read_dir(&src).unwrap().flatten() {
+                let to = mods.join(format!("{copy}-{}", e.file_name().to_string_lossy()));
+                bytes += std::fs::copy(e.path(), to).unwrap();
+            }
+        }
+        let n = std::fs::read_dir(&mods).unwrap().count();
+        let t = std::time::Instant::now();
+        let items = crate::instance::content::scan(&game, super::Kind::Mod);
+        let scan = t.elapsed();
+        let t = std::time::Instant::now();
+        let h1 = super::local_hashes(&game, super::Kind::Mod);
+        let first = t.elapsed();
+        let t = std::time::Instant::now();
+        let _ = super::local_hashes(&game, super::Kind::Mod);
+        let second = t.elapsed();
+        println!(
+            "{n} jars, {} MB: scan {scan:?} ({} items), hashes {first:?}, again {second:?} ({} hashes)",
+            bytes / 1_000_000,
+            items.len(),
+            h1.len()
         );
     }
 }

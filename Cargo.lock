@@ -86,7 +86,7 @@ dependencies = [
 
 [[package]]
 name = "astra-app"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "astra-core",
  "bytemuck",
@@ -103,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "astra-core"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",

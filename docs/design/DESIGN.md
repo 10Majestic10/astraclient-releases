@@ -70,7 +70,7 @@ Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewäh
 │ ⚑ Capes  │              ░░░░░░░░ Schatten           │ └──────────────┘ │
 │          │            [   ▶  Spielen   ]            │ ▣ Titel · Datum  │
 │ ─────    │            Survival · Fabric 1.21.4      │ ▣ Titel · Datum  │
-│ ✦ 0.9.0  │                                         │                  │
+│ ✦ 0.10.0 │                                         │                  │
 │ ⚙ Einst. │                                         │                  │
 └──────────┴─────────────────────────────────────────┴──────────────────┘
   240                       flexibel                         360

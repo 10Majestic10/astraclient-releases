@@ -1,6 +1,6 @@
 # Implementation Plan: Astra Client
 
-Status: **in Umsetzung** (Phasen 0–9 fertig, Vorabversion 0.9.0). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
+Status: **in Umsetzung** (Phasen 0–10 fertig, Vorabversion 0.10.0). Aufgabenliste: [`tasks/todo.md`](todo.md) · Design: [`docs/design/DESIGN.md`](../docs/design/DESIGN.md)
 
 ## Overview
 
@@ -168,7 +168,7 @@ Gecachter Zustand sofort, Netzwerk danach parallel; Lazy-Loading von Bildern; CP
 | 7.1 | Abhängigkeiten, Mod-Updates, Astra Mods (Astra FPS Boost) | fertig in 0.7.1; Welt-Bug: Ursache vermutlich VulkanMod, Test durch Nutzer offen |
 | 8 | News über GitHub (Option A) | fertig in 0.8.0 (Veröffentlichung wartet auf Deploy-Key-Freigabe) |
 | 9 | Mods (global), Skins (Konto), eigene Capes (Cloudflare + Cape Provider) | fertig in 0.9.0 |
-| 10 | Performance | offen |
+| 10 | Performance | fertig in 0.10.0 (`docs/performance.md`) |
 | 11 | Testing / Security / Release 1.0 (manuelle Verteilung) | offen |
 
 ## Risks and Mitigations

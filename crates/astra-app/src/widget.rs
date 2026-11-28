@@ -7,6 +7,24 @@ use iced::{
 };
 
 use crate::icon::{Icon, icon};
+
+/// Decodes an icon and shrinks it to at most `edge` pixels (keeps the aspect ratio). Modrinth
+/// icons are often 512x512: kept whole, 100 of them cost ~70 MB of RAM and atlas space for a
+/// 48-56 px picture. Call it inside a task, never in `update`/`view`.
+pub fn thumbnail(bytes: &[u8], edge: u32) -> Option<iced::widget::image::Handle> {
+    let img = ::image::load_from_memory(bytes).ok()?;
+    let img = if img.width() > edge || img.height() > edge {
+        img.thumbnail(edge, edge)
+    } else {
+        img
+    };
+    let rgba = img.to_rgba8();
+    Some(iced::widget::image::Handle::from_rgba(
+        rgba.width(),
+        rgba.height(),
+        rgba.into_raw(),
+    ))
+}
 use crate::theme::{self, color, layout, size, space};
 
 pub fn tag<'a, M: 'a>(label: &'a str) -> Element<'a, M> {
@@ -208,6 +226,23 @@ impl<M> canvas::Program<M> for Ring {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn thumbnails_shrink_big_icons_and_reject_garbage() {
+        let mut png = Vec::new();
+        ::image::RgbaImage::new(512, 256)
+            .write_to(
+                &mut std::io::Cursor::new(&mut png),
+                ::image::ImageFormat::Png,
+            )
+            .unwrap();
+        let h = super::thumbnail(&png, 96).unwrap();
+        let iced::widget::image::Handle::Rgba { width, height, .. } = h else {
+            panic!("expected pixels");
+        };
+        assert_eq!((width, height), (96, 48));
+        assert!(super::thumbnail(b"no image", 96).is_none());
+    }
+
     // Radius tokens used by components must stay ordered (tag < control < card < panel),
     // otherwise nested shapes look wrong.
     #[test]

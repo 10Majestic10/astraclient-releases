@@ -121,6 +121,38 @@ pub fn scan(game_dir: &Path, kind: Kind) -> Vec<Item> {
     items
 }
 
+/// Only the paths of the installed items: no archive is opened (for hashing, Phase 10).
+pub fn paths(game_dir: &Path, kind: Kind) -> Vec<PathBuf> {
+    let dirs: Vec<PathBuf> = if kind == Kind::Datapack {
+        worlds(game_dir)
+            .iter()
+            .map(|w| kind.dir(game_dir, Some(w)))
+            .collect()
+    } else {
+        vec![game_dir.join(kind.folder())]
+    };
+    dirs.iter()
+        .filter_map(|d| std::fs::read_dir(d).ok())
+        .flat_map(|entries| entries.flatten().map(|e| e.path()))
+        .filter(|p| wanted(p, kind))
+        .collect()
+}
+
+/// A mod jar or a pack (zip or folder), enabled or `.disabled`.
+fn wanted(path: &Path, kind: Kind) -> bool {
+    let Some(file_name) = path.file_name().map(|n| n.to_string_lossy()) else {
+        return false;
+    };
+    let base = file_name.trim_end_matches(DISABLED);
+    let ext = Path::new(base)
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase());
+    match kind {
+        Kind::Mod => ext.as_deref() == Some("jar"),
+        _ => path.is_dir() || ext.as_deref() == Some("zip"),
+    }
+}
+
 fn scan_dir(dir: &Path, kind: Kind, world: Option<&str>) -> Vec<Item> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -135,15 +167,7 @@ fn read_item(path: &Path, kind: Kind, world: Option<&str>) -> Option<Item> {
     let file_name = path.file_name()?.to_string_lossy().into_owned();
     let enabled = !file_name.ends_with(DISABLED);
     let base = file_name.trim_end_matches(DISABLED);
-    let is_dir = path.is_dir();
-    let ext = Path::new(base)
-        .extension()
-        .map(|e| e.to_string_lossy().to_lowercase());
-    let wanted = match kind {
-        Kind::Mod => ext.as_deref() == Some("jar"),
-        _ => is_dir || ext.as_deref() == Some("zip"),
-    };
-    if !wanted {
+    if !wanted(path, kind) {
         return None;
     }
     let mut item = Item {

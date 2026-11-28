@@ -32,7 +32,7 @@ pub enum Message {
     MatchVersion(bool),
     MatchLoader(bool),
     World(String),
-    Icon(String, Option<Vec<u8>>),
+    Icon(String, Option<image::Handle>),
     Installed(Kind, HashSet<String>),
     Install(String),
     Planned(String, Result<Plan, String>),
@@ -171,8 +171,10 @@ impl Browser {
                     let cache = self.cache_dir.clone();
                     Task::perform(
                         async move {
-                            let bytes = modrinth::icon(&url, &cache).await;
-                            (url, bytes)
+                            let icon = modrinth::icon(&url, &cache)
+                                .await
+                                .and_then(|b| crate::widget::thumbnail(&b, 96));
+                            (url, icon)
                         },
                         |(u, b)| Message::Icon(u, b),
                     )
@@ -275,8 +277,8 @@ impl Browser {
                 return (self.search(false), false);
             }
             Message::World(w) => self.world = Some(w),
-            Message::Icon(url, Some(bytes)) => {
-                self.icons.insert(url, image::Handle::from_bytes(bytes));
+            Message::Icon(url, Some(handle)) => {
+                self.icons.insert(url, handle);
             }
             Message::Icon(..) => {}
             Message::Installed(kind, set) => {

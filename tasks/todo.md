@@ -292,10 +292,10 @@ Analyse: Launcher unbeteiligt (Exit-Code 0, sauberes `Stopping!` direkt nach dem
 
 ## Phase 11 – Performance
 
-### [ ] T34: Budgets messen und in CI überwachen
+### [x] T34: Budgets messen — ✅ `tools/perf.ps1` (pro Seite: bis Fenster, RAM, CPU im Leerlauf), Ergebnisse in `docs/performance.md`. CI-Überwachung bewusst nicht (Runner ohne GPU/Fenster).
 **Acceptance criteria:** [ ] Start < 800 ms · RAM idle < 150 MB · CPU idle ≈ 0 % · Messung reproduzierbar dokumentiert · **Dependencies:** T28, T24 · **Scope:** M
 
-### [ ] T35: Profilieren und optimieren
+### [x] T35: Profilieren und optimieren — ✅ 0.10.0: Mod-Erkennung 446 → 190 ms, wiederholt 447 → 4 ms (156 Jars); Mod-Icons verkleinert (≈ 7 → 2 MB pro 40 Treffer). Alle Budgets erfüllt.
 **Acceptance criteria:** [ ] Alle Budgets erfüllt; Änderungen mit Vorher/Nachher-Zahlen · **Dependencies:** T34 · **Scope:** M
 
 ---
