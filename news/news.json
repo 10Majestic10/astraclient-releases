@@ -2,6 +2,15 @@
   "version": 1,
   "items": [
     {
+      "id": "astraclientrelease",
+      "title": "Astra Client 1.0.0 – Der erste Release",
+      "tag": "Release 1.0.0",
+      "publish_at": "2026-12-05T20:30:00.000Z",
+      "image": null,
+      "excerpt": "Heute ist es soweit: Astra Client 1.0.0 ist offiziell veröffentlicht.",
+      "body": "# Astra Client 1.0.0 ist da ✦\n\nHeute ist es soweit: **Astra Client 1.0.0 ist offiziell veröffentlicht.**\n\nNach einer langen Entwicklungsphase ist die erste öffentliche Version bereit und bildet die Grundlage für alles, was mit Astra noch kommen wird.\n\n## Was erwartet dich?\n\n- Moderner und leistungsstarker Minecraft-Launcher\n- Verwaltung deiner Minecraft-Instanzen\n- Unterstützung für Mods, Resourcepacks, Shader und Datapacks\n- Direkte Integration von Modrinth\n- Microsoft-/Minecraft-Login\n- Eigene Astra-Funktionen und Erweiterungen\n- Moderne, übersichtliche Benutzeroberfläche\n- Fokus auf Performance, Stabilität und einfache Bedienung\n\n## Der Anfang von Astra\n\nVersion 1.0.0 ist nicht das Ende, sondern der Anfang.\n\nAstra wird kontinuierlich weiterentwickelt. Neue Funktionen, Verbesserungen und Erweiterungen befinden sich bereits in Entwicklung und werden Astra Schritt für Schritt zu einem noch umfangreicheren Minecraft-Client machen.\n\n**Willkommen bei Astra. ✦**\n\nWeitere Informationen und zukünftige Updates findest du auf [unserer Seite](https://github.com/10Majestic10/astraclient-releases)."
+    },
+    {
       "id": "2026-11-27-wilkommenbeiastraclient",
       "title": "Willkommen bei Astra Client",
       "tag": "Willkommen",
