@@ -2,6 +2,15 @@
   "version": 1,
   "items": [
     {
+      "id": "astracaperelease",
+      "title": "Astra Client 1.1.0 – Astra Visuals",
+      "tag": "Release 1.1.0",
+      "publish_at": "2026-12-09T18:00:00.000Z",
+      "image": null,
+      "excerpt": "Heute ist es soweit: Astra Client 1.1.0 ist offiziell veröffentlicht.",
+      "body": "# Astra Client 1.1.0 ist da ✦\n\nHeute ist es soweit: **Astra Client 1.1.0 ist offiziell veröffentlicht.**\n\nMit diesem großen Update bekommt Astra eine komplett neue integrierte **Visuals Mod**. Astra Visuals bringt zahlreiche neue Effekte, Animationen und visuelle Verbesserungen direkt in den Astra Client.\n\n## Was erwartet dich?\n\n- Neue integrierte Astra Visuals Mod\n- Zahlreiche neue Visuals und Effekte\n- Neue und verbesserte Animationen\n- Hochwertige 3D-Modelle und Item-Visuals\n- Individuell anpassbare HUD-Elemente\n- Neue Partikel- und Welteffekte\n- Verbesserte Spieler-, Entity- und Item-Visuals\n- Modernes Visuals-GUI direkt im Astra Client\n- Umfangreiche Konfigurationsmöglichkeiten\n- Fokus auf Performance und flüssige Darstellung\n\n## Ein großes Update für Astra\n\nMit Astra Visuals bekommt der Astra Client eine völlig neue Ebene an Möglichkeiten.\n\nDie Visuals Mod ist direkt in Astra integriert und wurde von Grund auf darauf ausgelegt, leistungsstarke visuelle Effekte mit einer modernen und flüssigen Nutzererfahrung zu verbinden.\n\n**Astra Client 1.1.0 ist ab sofort verfügbar. ✦**\n\nWeitere Informationen und zukünftige Updates findest du auf [unserer Seite](https://github.com/10Majestic10/astraclient-releases)."
+    },
+    {
       "id": "astraclientrelease",
       "title": "Astra Client 1.0.0 – Der erste Release",
       "tag": "Release 1.0.0",
