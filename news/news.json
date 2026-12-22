@@ -2,6 +2,15 @@
   "version": 1,
   "items": [
     {
+      "id": "release-1-2-0",
+      "title": "Astra Client 1.2.0 – Neue Capes",
+      "tag": "Release 1.2.0",
+      "publish_at": "2026-12-22T18:00:00.000Z",
+      "image": null,
+      "excerpt": "Heute ist es soweit: Astra Client 1.2.0 ist offiziell veröffentlicht.",
+      "body": "# Astra Client 1.2.0 ist da ✦\n\nHeute ist es soweit: **Astra Client 1.2.0 ist offiziell veröffentlicht.**\n\nMit diesem Update bekommt Astra eine große Auswahl an **neuen Custom Capes**. Von schlichten und eleganten Designs bis hin zu aufwendigeren und animierten Capes gibt es jetzt noch mehr Möglichkeiten, Astra individuell zu gestalten.\n\n## Was erwartet dich?\n\n- Viele neue Custom Capes\n- Neue und abwechslungsreiche Designs\n- Animierte Capes\n- Hochwertige Cape-Texturen\n- Neue Cape-Designs für unterschiedliche Styles\n- Verschiedene animierte Designs und Effekte\n\n## Noch mehr Auswahl für Astra\n\nMit Astra Client 1.2.0 wächst die Cape-Auswahl von Astra deutlich.\n\nNeben zahlreichen neuen statischen Capes gibt es jetzt auch **animierte Capes**, die durch verschiedene Animationen und Effekte für noch mehr Individualität sorgen.\n\n**Astra Client 1.2.0 ist ab sofort verfügbar. ✦**\n\nWeitere Informationen und zukünftige Updates findest du auf [unserer Seite](https://github.com/10Majestic10/astraclient-releases)."
+    },
+    {
       "id": "astracaperelease",
       "title": "Astra Client 1.1.0 – Astra Visuals",
       "tag": "Release 1.1.0",
