@@ -11,6 +11,33 @@
       "owners": []
     },
     {
+      "id": "astra-prime",
+      "name": "Astra Prime",
+      "description": "Der Astra-Stern in klaren Linien auf tiefem Violett – das Original, neu gezeichnet.",
+      "category": "Astra",
+      "texture": "textures/astra-prime.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "astra-nova",
+      "name": "Astra Nova",
+      "description": "Der Astra-Stern atmet: ein ruhiges Leuchten, das langsam an- und abschwillt.",
+      "category": "Astra",
+      "texture": "textures/astra-nova.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/astra-nova.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
       "id": "nebula",
       "name": "Nebula",
       "description": "Ein Sternennebel in Violett und Türkis.",
@@ -20,6 +47,22 @@
       "owners": []
     },
     {
+      "id": "astra-polarlicht",
+      "name": "Astra Polarlicht",
+      "description": "Grüne und violette Lichtvorhänge, die sanft über einen Nachthimmel ziehen.",
+      "category": "Astra",
+      "texture": "textures/astra-polarlicht.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/astra-polarlicht.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
       "id": "aurora",
       "name": "Aurora",
       "description": "Polarlicht-Wellen von Türkis zu Violett.",
@@ -27,6 +70,28 @@
       "texture": "textures/aurora.png",
       "access": "everyone",
       "owners": []
+    },
+    {
+      "id": "astra-carbon",
+      "name": "Astra Carbon",
+      "description": "Kohlefaser-Gewebe in Anthrazit mit einem schmalen violetten Astra-Streifen.",
+      "category": "Astra",
+      "texture": "textures/astra-carbon.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "astra-gold",
+      "name": "Astra Aurum",
+      "description": "Schwarzer Samt, feine Goldlinien und ein goldener Stern. Edel und zurückhaltend.",
+      "category": "Astra",
+      "texture": "textures/astra-gold.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
     },
     {
       "id": "gruender",
@@ -39,6 +104,599 @@
         "f4a01da72d494134b680bee4b983c25b",
         "3038afcc1e394b4c8f8315e265602cd2"
       ]
+    },
+    {
+      "id": "arkan",
+      "name": "Arkan",
+      "description": "Ein magischer Zirkel aus Runenringen dreht sich ruhig um sich selbst.",
+      "category": "Fantasy",
+      "texture": "textures/arkan.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/arkan.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "bambus",
+      "name": "Bambus",
+      "description": "Grüne Bambusrohre mit Knoten und Blättern, ruhig und gerade.",
+      "category": "Natur",
+      "texture": "textures/bambus.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "bauhaus",
+      "name": "Bauhaus",
+      "description": "Kreis, Quadrat, Dreieck in Primärfarben auf Papierweiß.",
+      "category": "Geometrie",
+      "texture": "textures/bauhaus.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "bergkamm",
+      "name": "Bergkamm",
+      "description": "Gezackte Berggipfel vor einem Himmel in der letzten Abendröte.",
+      "category": "Natur",
+      "texture": "textures/bergkamm.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "chevron",
+      "name": "Chevron",
+      "description": "Pfeilmuster in Petrol, Creme und Koralle, kräftig und klar.",
+      "category": "Geometrie",
+      "texture": "textures/chevron.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "datenstrom",
+      "name": "Datenstrom",
+      "description": "Feine Datenzeichen rieseln in Spalten herab, dezent in Grün und Türkis.",
+      "category": "Cyber",
+      "texture": "textures/datenstrom.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/datenstrom.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "drachenschuppe",
+      "name": "Drachenschuppe",
+      "description": "Überlappende Schuppen in Smaragd mit goldenem Schimmer.",
+      "category": "Fantasy",
+      "texture": "textures/drachenschuppe.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "dualton",
+      "name": "Dualton",
+      "description": "Ein weicher Verlauf von dunklem Salbei zu Sand, nur eine feine Linie.",
+      "category": "Minimal",
+      "texture": "textures/dualton.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "ereignishorizont",
+      "name": "Ereignishorizont",
+      "description": "Ein schwarzes Loch mit glühender Akkretionsscheibe, die unaufhörlich kreist.",
+      "category": "Kosmos",
+      "texture": "textures/ereignishorizont.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/ereignishorizont.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "flammenzunge",
+      "name": "Flammenzunge",
+      "description": "Stilisierte Flammen in Orange und Gold lecken vom Saum aufwärts.",
+      "category": "Elemente",
+      "texture": "textures/flammenzunge.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "galaxie",
+      "name": "Galaxie",
+      "description": "Eine Spiralgalaxie, die sich unmerklich langsam um ihr leuchtendes Zentrum dreht.",
+      "category": "Kosmos",
+      "texture": "textures/galaxie.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/galaxie.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "gewitter",
+      "name": "Gewitter",
+      "description": "Ein Blitz spaltet violette Gewitterwolken – eingefroren im hellsten Moment.",
+      "category": "Elemente",
+      "texture": "textures/gewitter.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "gletscher",
+      "name": "Gletscher",
+      "description": "Kantiges Eis mit Facetten in Weiß und Türkis, kalt und klar.",
+      "category": "Elemente",
+      "texture": "textures/gletscher.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "glut",
+      "name": "Glut",
+      "description": "Glühende Funken steigen aus dunkler Asche langsam nach oben.",
+      "category": "Elemente",
+      "texture": "textures/glut.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/glut.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "herbstlaub",
+      "name": "Herbstlaub",
+      "description": "Ahornblätter in Rot, Orange und Gold auf warmem Braun.",
+      "category": "Saison",
+      "texture": "textures/herbstlaub.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "hologramm",
+      "name": "Hologramm",
+      "description": "Ein Hexagon-Gitter wie aus Licht, mit feinen Scanlinien und Schimmer.",
+      "category": "Cyber",
+      "texture": "textures/hologramm.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "isometrie",
+      "name": "Isometrie",
+      "description": "Würfel in Isometrie, die bei genauem Hinsehen zur Treppe werden.",
+      "category": "Geometrie",
+      "texture": "textures/isometrie.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "kirschbluete",
+      "name": "Kirschblüte",
+      "description": "Ein Kirschzweig im Wind, Blütenblätter treiben langsam zu Boden.",
+      "category": "Natur",
+      "texture": "textures/kirschbluete.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/kirschbluete.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "komet",
+      "name": "Komet",
+      "description": "Ein Komet mit langem Schweif zieht diagonal über den Himmel.",
+      "category": "Kosmos",
+      "texture": "textures/komet.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/komet.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "kristallherz",
+      "name": "Kristallherz",
+      "description": "Ein facettierter Kristall schwebt in violettem Licht.",
+      "category": "Fantasy",
+      "texture": "textures/kristallherz.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "kuerbisnacht",
+      "name": "Kürbisnacht",
+      "description": "Ein geschnitzter Kürbis leuchtet orange in einer violetten Herbstnacht.",
+      "category": "Saison",
+      "texture": "textures/kuerbisnacht.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "lavastrom",
+      "name": "Lavastrom",
+      "description": "Erkaltete Kruste bricht auf, darunter fließt glühende Lava langsam abwärts.",
+      "category": "Elemente",
+      "texture": "textures/lavastrom.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/lavastrom.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "marmor",
+      "name": "Marmor",
+      "description": "Weißer Marmor mit grauen und goldenen Adern.",
+      "category": "Minimal",
+      "texture": "textures/marmor.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "mondphasen",
+      "name": "Mondphasen",
+      "description": "Fünf Monde vom zunehmenden Sichel- bis zum Vollmond, untereinander wie ein stiller Kalender.",
+      "category": "Kosmos",
+      "texture": "textures/mondphasen.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "monolith",
+      "name": "Monolith",
+      "description": "Zwei Flächen, eine Kante: Schiefergrau trifft auf warmes Weiß.",
+      "category": "Minimal",
+      "texture": "textures/monolith.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "description": "Mattes Schwarz mit einer einzigen goldenen Linie. Weniger geht nicht.",
+      "category": "Minimal",
+      "texture": "textures/obsidian.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "op-art",
+      "name": "Op-Art",
+      "description": "Konzentrische Ringe in Schwarz und Weiß, die vor dem Auge zu schwingen scheinen.",
+      "category": "Geometrie",
+      "texture": "textures/op-art.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "ozeanwelle",
+      "name": "Ozeanwelle",
+      "description": "Wellen rollen in Schichten heran, mit hellem Schaum auf jedem Kamm.",
+      "category": "Elemente",
+      "texture": "textures/ozeanwelle.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/ozeanwelle.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "phoenix",
+      "name": "Phönix",
+      "description": "Ein Feuervogel mit ausgebreiteten Flügeln steigt aus der Glut.",
+      "category": "Fantasy",
+      "texture": "textures/phoenix.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "pixelheld",
+      "name": "Pixelheld",
+      "description": "Ein kleines Pixel-Schwert auf kariertem Grund – eine Verbeugung vor Retro-Spielen.",
+      "category": "Community",
+      "texture": "textures/pixelheld.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "planetenring",
+      "name": "Planetenring",
+      "description": "Ein beringter Planet im Halbschatten, ruhig und weit weg.",
+      "category": "Kosmos",
+      "texture": "textures/planetenring.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "prisma",
+      "name": "Prisma",
+      "description": "Low-Poly-Facetten in Blau und Violett, wie ein geschliffener Edelstein.",
+      "category": "Geometrie",
+      "texture": "textures/prisma.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "pulsar",
+      "name": "Pulsar",
+      "description": "Ein Pulsar sendet in ruhigem Takt Ringe aus Licht nach außen.",
+      "category": "Cyber",
+      "texture": "textures/pulsar.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/pulsar.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "runenstein",
+      "name": "Runenstein",
+      "description": "Grauer Fels, in den leuchtende Runen geschlagen sind.",
+      "category": "Fantasy",
+      "texture": "textures/runenstein.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "schaltkreis",
+      "name": "Schaltkreis",
+      "description": "Leiterbahnen auf dunkler Platine, über die helle Signale wandern.",
+      "category": "Cyber",
+      "texture": "textures/schaltkreis.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/schaltkreis.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "schattenmond",
+      "name": "Schattenmond",
+      "description": "Ein blutroter Mond über kahlen Ästen. Für die dunklen Nächte.",
+      "category": "Fantasy",
+      "texture": "textures/schattenmond.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "schneefall",
+      "name": "Schneefall",
+      "description": "Dicke Flocken fallen langsam vor einem verschneiten Tannenwald.",
+      "category": "Saison",
+      "texture": "textures/schneefall.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/schneefall.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "seide",
+      "name": "Seide",
+      "description": "Ein Seidentuch in Pflaume und Rosé, über das langsam Licht fließt.",
+      "category": "Minimal",
+      "texture": "textures/seide.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11",
+      "animation": {
+        "texture": "textures/seide.anim.png",
+        "frames": 32,
+        "frame_ms": 100
+      }
+    },
+    {
+      "id": "sommersonne",
+      "name": "Sommersonne",
+      "description": "Sonne über dem Meer, Sommer in Türkis, Gelb und Korallenrot.",
+      "category": "Saison",
+      "texture": "textures/sommersonne.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "spektrum",
+      "name": "Spektrum",
+      "description": "Das ganze Farbspektrum in weichen Bögen – für alle, die gemeinsam spielen.",
+      "category": "Community",
+      "texture": "textures/spektrum.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "sternbild",
+      "name": "Sternbild",
+      "description": "Ein Sternbild mit feinen Verbindungslinien – wie auf einer alten Himmelskarte.",
+      "category": "Kosmos",
+      "texture": "textures/sternbild.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "sternenstaub",
+      "name": "Sternenstaub",
+      "description": "Ein Band der Milchstraße quer über tiefes Nachtblau, übersät mit Sternen.",
+      "category": "Kosmos",
+      "texture": "textures/sternenstaub.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "supernova",
+      "name": "Supernova",
+      "description": "Ein Stern explodiert: Strahlen aus Orange und Magenta brechen aus der Mitte.",
+      "category": "Kosmos",
+      "texture": "textures/supernova.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "synthwave",
+      "name": "Synthwave",
+      "description": "Eine gestreifte Retro-Sonne über einem Gitterhorizont in Pink und Violett.",
+      "category": "Cyber",
+      "texture": "textures/synthwave.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "tiefsee",
+      "name": "Tiefsee",
+      "description": "Leuchtende Quallen schweben im dunklen Blau der Tiefsee.",
+      "category": "Elemente",
+      "texture": "textures/tiefsee.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "hexagon",
+      "name": "Wabe",
+      "description": "Bienenwaben in Honig und Bernstein mit warmem Licht.",
+      "category": "Geometrie",
+      "texture": "textures/hexagon.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "waldnebel",
+      "name": "Waldnebel",
+      "description": "Tannenwald in Schichten, die im Morgennebel immer heller werden.",
+      "category": "Natur",
+      "texture": "textures/waldnebel.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
+    },
+    {
+      "id": "wuestenduene",
+      "name": "Wüstendüne",
+      "description": "Weiche Dünen unter einer tief stehenden Sonne, warm und still.",
+      "category": "Natur",
+      "texture": "textures/wuestenduene.png",
+      "access": "everyone",
+      "owners": [],
+      "author": "Astra Studio",
+      "added": "2026-12-11"
     }
   ]
 }
