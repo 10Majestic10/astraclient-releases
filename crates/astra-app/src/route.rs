@@ -9,17 +9,19 @@ pub enum Route {
     Mods,
     Skins,
     Capes,
+    Clips,
     Settings,
 }
 
 impl Route {
     /// Main entries at the top of the sidebar; `Settings` is pinned to the bottom separately.
-    pub const MAIN: [Route; 5] = [
+    pub const MAIN: [Route; 6] = [
         Route::Start,
         Route::Profile,
         Route::Mods,
         Route::Skins,
         Route::Capes,
+        Route::Clips,
     ];
 
     pub fn label(self) -> &'static str {
@@ -29,6 +31,7 @@ impl Route {
             Route::Mods => "Mods",
             Route::Skins => "Skins",
             Route::Capes => "Capes",
+            Route::Clips => "Clips",
             Route::Settings => "Einstellungen",
         }
     }
@@ -41,6 +44,7 @@ impl Route {
             Route::Mods => "Mods für deine Instanzen finden, installieren und verwalten.",
             Route::Skins => "Skins hochladen, in 3D ansehen und mit einem Klick wechseln.",
             Route::Capes => "Deine Capes ansehen und das aktive Cape auswählen.",
+            Route::Clips => "Besondere Momente per Hotkey als Video speichern und ansehen.",
             Route::Settings => "Speicher, Java, Darstellung und Updates an einem Ort.",
         }
     }
@@ -68,7 +72,7 @@ mod tests {
         assert_eq!(Route::default(), Route::Start);
         assert_eq!(
             Route::MAIN.map(Route::label),
-            ["Start", "Profile", "Mods", "Skins", "Capes"]
+            ["Start", "Profile", "Mods", "Skins", "Capes", "Clips"]
         );
     }
 

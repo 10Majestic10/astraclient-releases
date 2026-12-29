@@ -234,7 +234,7 @@ Installierte Inhalte werden zum Installationszeitpunkt per Hash bei Modrinth erk
 `version_files/update` mit Loader + Minecraft-Version der Instanz; nie Downgrades; neue Abhängigkeiten werden mitinstalliert; neue Datei wird hash- und inhaltsgeprüft, erst dann ersetzt sie die alte (deaktivierte bleiben deaktiviert).
 
 ### [x] Astra Mods + Astra FPS Boost
-Eigene Fabric-Mod (`mods/astra-fps-boost`, Java, Mojang-Namen; Builds für 1.21.7–1.21.11 und 26.1–26.3), im Launcher eingebettet. Funktionen: FPS-Grenze neuer Instanzen aufheben, Hintergrund-Drosselung (30 FPS ohne Fokus), Telemetrie aus, ZGC-Profil. Messung 1.21.11, 1280×720, eigene Welt (45 s nach 15 s Aufwärmen): neue Vanilla-Instanz 112 FPS → mit Astra FPS Boost 585–663 FPS. Ohne Mod, aber gleiche Einstellungen: 578–678 FPS (der Mod-Code selbst ist FPS-neutral). ZGC: 0,1 %-Perzentil 10,4–11,1 ms statt 12,7–13,6 ms. Netzwerk: nichts zu gewinnen (Vanilla setzt TCP_NODELAY), nur weniger Telemetrie-Requests.
+Eigene Fabric-Mod (`mods/astra-fps-boost`, Java, Mojang-Namen; Builds für 1.21.7–1.21.11 und 26.1–26.3), im Launcher eingebettet. Funktionen: FPS-Grenze neuer Instanzen aufheben, Hintergrund-Drosselung (30 FPS ohne Fokus), Telemetrie aus, ZGC-Profil (seit 0.10.1 entfernt, siehe `docs/performance.md`). Messung 1.21.11, 1280×720, eigene Welt (45 s nach 15 s Aufwärmen): neue Vanilla-Instanz 112 FPS → mit Astra FPS Boost 585–663 FPS. Ohne Mod, aber gleiche Einstellungen: 578–678 FPS (der Mod-Code selbst ist FPS-neutral). ZGC: 0,1 %-Perzentil 10,4–11,1 ms statt 12,7–13,6 ms. Netzwerk: nichts zu gewinnen (Vanilla setzt TCP_NODELAY), nur weniger Telemetrie-Requests.
 
 ### [x] Startparameter pro Instanz (Einstellungen → Erweitert)
 
@@ -302,14 +302,19 @@ Analyse: Launcher unbeteiligt (Exit-Code 0, sauberes `Stopping!` direkt nach dem
 
 ## Phase 12 – Testing / Security / Release
 
-### [ ] T36: Fuzzing der Parser
+### [x] T36: Fuzzing der Parser — ✅ `astra-core/src/fuzz.rs` (10 Ziele, Stable, Profil `fuzz`). 2 Funde behoben (Bibliothekspfad mit `..`, Überlauf im Zertifikats-Zeitstempel). Details: `docs/security.md`
 **Acceptance criteria:** [ ] Fuzz-Targets für Versions-JSON, `news.json`, Archiv-Pfade; 1 h ohne Crash · **Dependencies:** T22, T28 · **Scope:** S
 
-### [ ] T37: Security-Review
+### [x] T37: Security-Review — ✅ `docs/security.md`. Behoben: Forge-/NeoForge-Installer werden vor dem Ausführen gegen die Maven-SHA-1 geprüft
 **Acceptance criteria:** [ ] Review von Auth, Token-Speicher, News-Verarbeitung, Rechten im News-Repo; alle kritischen Funde behoben · **Dependencies:** T35 · **Scope:** M
 
-### [ ] T38: Release 1.0 (manuelle Verteilung)
+### [~] T38: Release 1.0 (manuelle Verteilung) — `tools/release.ps1` baut ZIP + SHA-256 + Release Notes + Download-Seite (`release/`). Offen: GitHub Release + Seite veröffentlichen (nach Freigabe), Testversion an Tester
 **Acceptance criteria:** [ ] Release-Build als ZIP/Installer in GitHub Releases mit SHA-256 in den Release Notes; Installation in einen anderen Ordner als die Nutzerdaten; Download-Seite mit SmartScreen-Hinweis; Testversion an Tester · **Dependencies:** T37 · **Scope:** M
+
+### [x] T39: Astra Visuals (1.1.0) — ✅ Fabric-Mod `mods/astra-visuals` für MC 1.21.11 (Fabric API 0.141.7). Module: Polarlicht, Glühwürmchen, Vollhelligkeit, Blockrahmen, Partikelspur, Sprungkreise, Zoom, Messer (Karambit/Butterfly × 4 Skins, Zieh-/Ansehen-Animation), Fadenkreuz, HUD (FPS, CPS, Koordinaten, Tasten). Menü per Button im Pausenmenü oder Rechts-Shift, Suche, HUD-Editor mit Einrasten, `config/astra-visuals.json` (atomar, fehlertolerant). Als Astra Mod im Launcher (braucht Fabric API).
+
+### [x] T39b: Astra Visuals 1.1.0 Überarbeitung — ✅ Eigene Effekt-Texturen (`tools/fx_textures.py`) und additive Textur-Pipeline statt Minecraft-Partikel: Polarlicht als gefaltete Lichtvorhänge mit Strahlen am Nordhimmel, Glühwürmchen-Schwarm mit eigener Simulation (Flugbahnen, Blinken, Ein-/Ausblenden), Lichtspur als Band + Funkelsterne, Sprung-Sigil. Fullbright über den Helligkeitsfaktor der Lightmap (verträgt Gamma Utils), Custom Crosshair Mod wird bei aktivem Astra-Fadenkreuz ausgeblendet. Messer neu (`tools/knife_assets.py`, 64-px-Skins inkl. Smaragd): Butterfly aus drei Teilen mit Zieh-, Leerlauf-, Schlag- und Ansehen-Animation, Karambit-Spins. 3D-Skins (`tools/skin_models.py`): Astronaut, Roboter Bolt, Kristallgolem, Geist – ersetzen das Spielermodell inkl. Arm, Galerie mit Live-Vorschau. Menü: Icons, Filter-Chips, Leer-Zustand, runde Ecken, Version aus den Metadaten. Launcher entfernt beim Installieren ältere Versionen desselben Astra-Mods. Gametests: `ASTRA_TEST=fx|knife|skin|gui|probe`, Haupttest inkl. Respawn, Pausenmenü, Weltwechsel.
+**Acceptance criteria:** [x] Client-Gametest `gradlew runClientGameTest` grün: kein Button im Titelbildschirm, echte Klicks auf Schalter/Chips/Regler/Farben, Suche, HUD-Editor-Drag, Speichern + Laden, 5 kaputte Configs ohne Absturz, Welt mit allen Modulen (Screenshots in `build/run/clientGameTest/screenshots`) · [ ] Abnahme durch Nutzer im echten Launcher
 
 ### Checkpoint: Complete
 - [ ] Alle Akzeptanzkriterien erfüllt · Release 1.0 freigegeben

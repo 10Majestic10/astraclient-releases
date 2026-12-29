@@ -209,11 +209,21 @@ pub async fn install(
                 return Err(Error::NotFound(format!("{} {version}", loader.label())));
             }
             let installer = shared.join("installers").join(&name);
+            // The installer is executed: check it against the Maven checksum, also when a copy
+            // is already on disk (the folder is writable by any program of this user).
+            let sha1 = download::text(&format!("{url}.sha1")).await?;
+            let sha1 = sha1.trim().to_ascii_lowercase();
+            if sha1.len() != 40 || !sha1.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(Error::Integrity(format!("no checksum for {name}")));
+            }
+            if std::fs::read(&installer).is_ok_and(|b| super::sha1_hex(&b) != sha1) {
+                std::fs::remove_file(&installer)?;
+            }
             download::all(
                 vec![Download {
                     url,
                     path: installer.clone(),
-                    sha1: None,
+                    sha1: Some(sha1),
                     size: None,
                 }],
                 &|_, _| {},

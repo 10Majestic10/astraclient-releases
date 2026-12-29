@@ -1,0 +1,30 @@
+Astra Client {{VERSION}} – Launcher für Minecraft: Java Edition (Windows 10/11, 64 Bit)
+
+START
+  AstraClient.exe doppelklicken und mit dem Microsoft-Konto anmelden.
+
+INSTALLATION
+  Diesen Ordner an einen festen Ort legen, z. B. C:\Spiele\Astra Client.
+  Es gibt kein Setup: der Ordner ist das Programm.
+
+DEINE DATEN
+  Instanzen, Welten, Skins und Einstellungen liegen getrennt vom Programm in
+  %LOCALAPPDATA%\AstraClient
+  Ein Update (neuen Ordner entpacken) oder das Löschen dieses Ordners lässt sie unangetastet.
+
+WINDOWS-WARNUNG „Der Computer wurde durch Windows geschützt“
+  Astra Client ist noch nicht mit einem Code-Zertifikat signiert.
+  „Weitere Informationen“ klicken, prüfen, dass AstraClient.exe genannt wird,
+  dann „Trotzdem ausführen“.
+
+PRÜFSUMME
+  Die SHA-256-Prüfsumme der ZIP-Datei steht in den Release Notes auf GitHub
+  und auf der Download-Seite. Prüfen in PowerShell:
+  Get-FileHash .\{{ZIP}} -Algorithm SHA256
+
+DEINSTALLIEREN
+  Diesen Ordner löschen. Wer auch alle Instanzen und Welten entfernen möchte,
+  löscht zusätzlich %LOCALAPPDATA%\AstraClient.
+
+Astra Client steht in keiner Verbindung zu Mojang Studios oder Microsoft.
+Minecraft ist eine Marke von Mojang Studios.

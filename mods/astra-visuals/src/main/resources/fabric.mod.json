@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "astra_visuals",
+  "version": "${version}",
+  "name": "Astra Visuals",
+  "description": "Offizielle Astra-Mod: Polarlicht, Glühwürmchen, Spuren, Sprungkreise, Messer, eigenes Fadenkreuz, Blockrahmen, Zoom und ein verschiebbares HUD. Nur Optik, keine Vorteile im Spiel.",
+  "authors": ["Astra Client"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/astra_visuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.astraclient.visuals.AstraVisuals"]
+  },
+  "mixins": ["astra_visuals.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}

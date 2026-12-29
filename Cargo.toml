@@ -1,10 +1,10 @@
 [workspace]
 resolver = "3"
 # Explicit list: tool output inside crates/ (e.g. graphify-out) must not become a member.
-members = ["crates/astra-core", "crates/astra-app"]
+members = ["crates/astra-core", "crates/astra-app", "crates/astra-clips"]
 
 [workspace.package]
-version = "0.10.0"
+version = "1.3.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
@@ -36,3 +36,10 @@ debug = false
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# Long fuzz runs: fast, but integer overflow and debug assertions still panic.
+# `$env:ASTRA_FUZZ_SECS=600; cargo test --profile fuzz -p astra-core fuzz_`
+[profile.fuzz]
+inherits = "release"
+overflow-checks = true
+debug-assertions = true

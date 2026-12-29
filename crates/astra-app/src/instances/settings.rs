@@ -1,9 +1,11 @@
-//! Instance settings: general, game (version, loader), Java, memory, JVM arguments, window,
-//! and deleting the instance. Edits a copy; nothing changes until "Speichern".
+//! Instance settings: general, game (version, loader), Astra mods, Java, memory, JVM arguments,
+//! window, and deleting the instance. Edits a copy; nothing changes until "Speichern" – except
+//! adding an Astra mod, which happens right away (like installing any other mod).
 
 use std::path::PathBuf;
 
 use astra_core::Paths;
+use astra_core::astra_mods::{self, AstraMod};
 use astra_core::instance::{self, Instance, InstanceConfig, Loader};
 use astra_core::minecraft::loader;
 use iced::widget::{
@@ -16,6 +18,7 @@ use super::ui;
 use crate::icon::{Icon, icon};
 use crate::platform;
 use crate::theme::{self, color, size, space};
+use crate::widget;
 
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -35,6 +38,8 @@ pub enum Message {
     Height(String),
     Fullscreen(bool),
     OpenFolder,
+    AddAstra(&'static str),
+    AstraAdded(Result<Box<Instance>, String>),
     AskDelete,
     CancelDelete,
     ConfirmDelete,
@@ -47,6 +52,8 @@ pub enum Message {
 pub enum Done {
     Close,
     Saved,
+    /// An Astra mod was added; the instance on disk changed.
+    AstraAdded(&'static str),
     Deleted,
     Error(&'static str, String),
 }
@@ -62,6 +69,36 @@ pub struct Form {
     loader_versions: Option<Vec<String>>,
     confirm_delete: bool,
     busy: bool,
+    /// Ids of the Astra mods in this instance.
+    astra_installed: Vec<&'static str>,
+    /// The Astra mod being added.
+    adding: Option<&'static str>,
+}
+
+fn installed_astra(inst: &Instance) -> Vec<&'static str> {
+    let dir = inst.game_dir();
+    astra_mods::ALL
+        .iter()
+        .filter(|m| m.installed(&dir))
+        .map(|m| m.id)
+        .collect()
+}
+
+/// Adds one Astra mod, then what it needs from Modrinth (Cape Provider). Without a connection
+/// the mod is still added; the missing part is only logged.
+async fn add_astra(inst: Instance, m: &'static AstraMod) -> Result<Instance, String> {
+    let inst = tokio::task::spawn_blocking(move || astra_mods::add(&inst, std::slice::from_ref(m)))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    if let Err(e) = astra_mods::install_needs(&inst).await {
+        tracing::warn!("Astra mods: dependencies not installed: {e}");
+    }
+    let dir = inst.dir.clone();
+    tokio::task::spawn_blocking(move || instance::load(&dir))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 impl Form {
@@ -82,6 +119,9 @@ impl Form {
             loader_versions: None,
             confirm_delete: false,
             busy: false,
+            // A few file checks; settings open on a click, not in a loop.
+            astra_installed: installed_astra(inst),
+            adding: None,
             original: inst.clone(),
             cfg,
         }
@@ -199,6 +239,40 @@ impl Form {
                 let _ = std::process::Command::new("explorer")
                     .arg(self.original.game_dir())
                     .spawn();
+            }
+            Message::AddAstra(id) => {
+                let Some(m) = astra_mods::ALL.iter().find(|m| m.id == id) else {
+                    return (Task::none(), None);
+                };
+                if self.adding.is_some() {
+                    return (Task::none(), None);
+                }
+                self.adding = Some(id);
+                let task = Task::perform(add_astra(self.original.clone(), m), |r| {
+                    Message::AstraAdded(r.map(Box::new))
+                });
+                return (task, None);
+            }
+            Message::AstraAdded(result) => {
+                let id = self.adding.take();
+                return match result {
+                    Ok(inst) => {
+                        self.astra_installed = installed_astra(&inst);
+                        self.original.mods = inst.mods;
+                        let name = astra_mods::ALL
+                            .iter()
+                            .find(|m| Some(m.id) == id)
+                            .map_or("Astra Mod", |m| m.name);
+                        (Task::none(), Some(Done::AstraAdded(name)))
+                    }
+                    Err(e) => (
+                        Task::none(),
+                        Some(Done::Error(
+                            "Astra Mod nicht hinzugefügt",
+                            format!("Die Mod konnte nicht hinzugefügt werden ({e})."),
+                        )),
+                    ),
+                };
             }
             Message::AskDelete => self.confirm_delete = true,
             Message::CancelDelete => self.confirm_delete = false,
@@ -369,6 +443,47 @@ impl Form {
             game = game.push(ui::field("Loader-Version", control, None));
         }
 
+        let mut astra = column![].spacing(space::MD);
+        for m in astra_mods::ALL {
+            let status: Element<'a, Message> = if self.astra_installed.contains(&m.id) {
+                widget::tag("Aktiv")
+            } else if let Some(reason) = m.unavailable_reason(&self.original.config) {
+                text(reason)
+                    .size(size::CAPTION)
+                    .color(color::TEXT_MUTED)
+                    .into()
+            } else if self.adding == Some(m.id) {
+                text("Wird hinzugefügt …")
+                    .size(size::CAPTION)
+                    .color(color::TEXT_SECONDARY)
+                    .into()
+            } else {
+                ui::secondary(
+                    Some(Icon::Plus),
+                    "Hinzufügen",
+                    self.adding.is_none().then_some(Message::AddAstra(m.id)),
+                )
+            };
+            astra = astra.push(
+                row![
+                    container(icon(Icon::Sparkles, 16.0, color::ACCENT))
+                        .center(32)
+                        .style(theme::icon_tile),
+                    column![
+                        text(m.name).size(size::SMALL).font(theme::FONT_SEMIBOLD),
+                        text(m.summary)
+                            .size(size::CAPTION)
+                            .color(color::TEXT_SECONDARY),
+                    ]
+                    .spacing(2)
+                    .width(Fill),
+                    status,
+                ]
+                .spacing(space::MD)
+                .align_y(Center),
+            );
+        }
+
         let mut java = column![
             toggler(self.java_auto)
                 .label("Automatisch – die von Mojang empfohlene Java-Version wird geladen")
@@ -480,6 +595,7 @@ impl Form {
         let mut body = column![
             general,
             section("Spiel", game),
+            section("Astra Mods", astra),
             section("Java", java),
             section("Leistung", memory),
             section("Erweitert", advanced),
@@ -576,6 +692,38 @@ mod tests {
             },
             mods: 0,
         }
+    }
+
+    #[test]
+    fn astra_mods_can_be_added_later_one_at_a_time() {
+        let mut f = Form::new(&inst());
+        assert!(f.astra_installed.is_empty());
+        let _ = f.update(
+            Message::AddAstra(astra_mods::FPS_BOOST.id),
+            None,
+            &Paths {
+                root: PathBuf::new(),
+            },
+        );
+        assert_eq!(f.adding, Some(astra_mods::FPS_BOOST.id));
+        // A second click while busy starts nothing.
+        let _ = f.update(
+            Message::AddAstra(astra_mods::CAPES.id),
+            None,
+            &Paths {
+                root: PathBuf::new(),
+            },
+        );
+        assert_eq!(f.adding, Some(astra_mods::FPS_BOOST.id));
+        let (_, done) = f.update(
+            Message::AstraAdded(Err("x".into())),
+            None,
+            &Paths {
+                root: PathBuf::new(),
+            },
+        );
+        assert!(matches!(done, Some(Done::Error(..))));
+        assert_eq!(f.adding, None);
     }
 
     #[test]

@@ -3,6 +3,7 @@
 
 mod app;
 mod capes;
+mod clips;
 mod icon;
 mod instances;
 mod model;

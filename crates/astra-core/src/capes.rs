@@ -36,6 +36,52 @@ impl std::fmt::Debug for Texture {
 /// Validates and decodes a cape PNG: width a multiple of 64 (up to 2048), height half of it.
 /// Some capes use 22×17 legacy images; those are padded into a 64×32 canvas.
 pub fn decode(bytes: &[u8]) -> Result<Texture, String> {
+    let (rgba, w, h) = decode_rgba(bytes, MAX_EDGE)?;
+    if w.is_multiple_of(64) && h * 2 == w {
+        return Ok(Texture {
+            rgba,
+            width: w,
+            height: h,
+        });
+    }
+    if w <= 64 && h <= 32 {
+        // Legacy small cape: place it top-left on the standard canvas.
+        let mut out = vec![0u8; 64 * 32 * 4];
+        for y in 0..h as usize {
+            let row = &rgba[y * w as usize * 4..(y + 1) * w as usize * 4];
+            out[y * 64 * 4..y * 64 * 4 + row.len()].copy_from_slice(row);
+        }
+        return Ok(Texture {
+            rgba: out,
+            width: 64,
+            height: 32,
+        });
+    }
+    Err(format!("unexpected cape size {w}×{h}"))
+}
+
+/// Splits an animated cape (Cape Provider's "sprite" format: frames in the cape layout, stacked
+/// top to bottom) into its frames. Frame width a multiple of 64 up to 512, 2 to 64 frames.
+pub fn decode_frames(bytes: &[u8], frames: u32) -> Result<Vec<Texture>, String> {
+    let (rgba, w, h) = decode_rgba(bytes, MAX_EDGE * 4)?;
+    let fh = w / 2;
+    if !w.is_multiple_of(64) || w > 512 || !(2..=64).contains(&frames) || h != fh * frames {
+        return Err(format!(
+            "unexpected animated cape {w}×{h} with {frames} frames"
+        ));
+    }
+    let len = (w * fh * 4) as usize;
+    Ok(rgba
+        .chunks_exact(len)
+        .map(|f| Texture {
+            rgba: f.to_vec(),
+            width: w,
+            height: fh,
+        })
+        .collect())
+}
+
+fn decode_rgba(bytes: &[u8], max_height: u32) -> Result<(Vec<u8>, u32, u32), String> {
     if bytes.len() > MAX_BYTES {
         return Err("cape file too large".into());
     }
@@ -43,7 +89,7 @@ pub fn decode(bytes: &[u8]) -> Result<Texture, String> {
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(|e| format!("not a PNG: {e}"))?;
     let (w, h) = (reader.info().width, reader.info().height);
-    if w > MAX_EDGE || h > MAX_EDGE {
+    if w > MAX_EDGE || h > max_height {
         return Err(format!("cape too large ({w}×{h})"));
     }
     let mut buf = vec![0; reader.output_buffer_size()];
@@ -68,27 +114,7 @@ pub fn decode(bytes: &[u8]) -> Result<Texture, String> {
         png::ColorType::Grayscale => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
         png::ColorType::Indexed => return Err("palette not expanded".into()),
     };
-    if w.is_multiple_of(64) && h * 2 == w {
-        return Ok(Texture {
-            rgba,
-            width: w,
-            height: h,
-        });
-    }
-    if w <= 64 && h <= 32 {
-        // Legacy small cape: place it top-left on the standard canvas.
-        let mut out = vec![0u8; 64 * 32 * 4];
-        for y in 0..h as usize {
-            let row = &rgba[y * w as usize * 4..(y + 1) * w as usize * 4];
-            out[y * 64 * 4..y * 64 * 4 + row.len()].copy_from_slice(row);
-        }
-        return Ok(Texture {
-            rgba: out,
-            width: 64,
-            height: 32,
-        });
-    }
-    Err(format!("unexpected cape size {w}×{h}"))
+    Ok((rgba, w, h))
 }
 
 /// One cape of the catalog (`capes/catalog.json`).
@@ -110,6 +136,29 @@ pub struct Cape {
     /// Dashless UUIDs allowed to wear a restricted cape.
     #[serde(default)]
     pub owners: Vec<String>,
+    #[serde(default)]
+    pub author: String,
+    /// Publication date, `YYYY-MM-DD` (sorts as text).
+    #[serde(default)]
+    pub added: String,
+    /// Animated capes: the frames as a sprite strip. `None`: a static cape.
+    #[serde(default)]
+    pub animation: Option<Animation>,
+}
+
+/// The frames of an animated cape (catalog `animation`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Animation {
+    /// `textures/<id>.anim.png`: frames in the cape layout, stacked top to bottom.
+    pub texture: String,
+    pub frames: u32,
+    /// How long each frame shows (Cape Provider's sprite format: 100 ms).
+    #[serde(default = "frame_ms")]
+    pub frame_ms: u32,
+}
+
+fn frame_ms() -> u32 {
+    100
 }
 
 fn everyone() -> String {
@@ -128,6 +177,26 @@ struct Catalog {
     capes: Vec<Cape>,
 }
 
+/// Only well-formed entries of a version-1 catalog.
+pub(crate) fn parse_catalog(bytes: &[u8]) -> Option<Vec<Cape>> {
+    let c: Catalog = serde_json::from_slice(bytes).ok()?;
+    (c.version == 1).then(|| {
+        c.capes
+            .into_iter()
+            .filter(|c| safe_id(&c.id) && texture_path_ok(&c.texture))
+            .map(|mut c| {
+                // A broken animation leaves a normal static cape.
+                c.animation = c.animation.filter(|a| {
+                    texture_path_ok(&a.texture)
+                        && (2..=64).contains(&a.frames)
+                        && (40..=1000).contains(&a.frame_ms)
+                });
+                c
+            })
+            .collect()
+    })
+}
+
 fn safe_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 48
@@ -143,15 +212,6 @@ fn http() -> &'static reqwest::Client {
 /// The catalog, from the network (cached for offline use). Only well-formed entries survive.
 pub async fn catalog(cache_dir: &Path) -> Result<Vec<Cape>, String> {
     let file = cache_dir.join("capes").join("catalog.json");
-    let parse = |bytes: &[u8]| -> Option<Vec<Cape>> {
-        let c: Catalog = serde_json::from_slice(bytes).ok()?;
-        (c.version == 1).then(|| {
-            c.capes
-                .into_iter()
-                .filter(|c| safe_id(&c.id) && texture_path_ok(&c.texture))
-                .collect()
-        })
-    };
     let fetched = async {
         let r = http()
             .get(format!("{CATALOG_BASE}/catalog.json"))
@@ -165,35 +225,59 @@ pub async fn catalog(cache_dir: &Path) -> Result<Vec<Cape>, String> {
     .await;
     match fetched {
         Ok(bytes) => {
-            let capes = parse(&bytes).ok_or("Der Cape-Katalog ist ungültig.")?;
+            let capes = parse_catalog(&bytes).ok_or("Der Cape-Katalog ist ungültig.")?;
             let _ = crate::fs::write_atomic(&file, &bytes);
             Ok(capes)
         }
-        Err(e) => std::fs::read(&file).ok().and_then(|b| parse(&b)).ok_or(e),
+        Err(e) => std::fs::read(&file)
+            .ok()
+            .and_then(|b| parse_catalog(&b))
+            .ok_or(e),
     }
 }
 
+/// `textures/<id>.png` or `textures/<id>.anim.png`.
 fn texture_path_ok(p: &str) -> bool {
     p.strip_prefix("textures/")
         .and_then(|n| n.strip_suffix(".png"))
+        .map(|n| n.strip_suffix(".anim").unwrap_or(n))
         .is_some_and(safe_id)
 }
 
 /// A cape texture from the catalog, cached on disk by cape id and texture path.
 pub async fn texture(cape: &Cape, cache_dir: &Path) -> Result<Texture, String> {
-    if !texture_path_ok(&cape.texture) {
+    cached(&cape.texture, cache_dir, decode).await
+}
+
+/// The frames of an animated cape (`None` for a static one), cached like the textures.
+pub async fn frames(cape: &Cape, cache_dir: &Path) -> Result<Option<Vec<Texture>>, String> {
+    let Some(a) = &cape.animation else {
+        return Ok(None);
+    };
+    cached(&a.texture, cache_dir, |b| decode_frames(b, a.frames))
+        .await
+        .map(Some)
+}
+
+/// A catalog file, from the disk cache if it decodes, otherwise downloaded (and cached).
+async fn cached<T>(
+    path: &str,
+    cache_dir: &Path,
+    decode: impl Fn(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
+    if !texture_path_ok(path) {
         return Err("invalid texture path".into());
     }
     let file = cache_dir
         .join("capes")
-        .join(cape.texture.trim_start_matches("textures/"));
+        .join(path.trim_start_matches("textures/"));
     if let Ok(bytes) = std::fs::read(&file)
         && let Ok(t) = decode(&bytes)
     {
         return Ok(t);
     }
     let bytes = http()
-        .get(format!("{CATALOG_BASE}/{}", cape.texture))
+        .get(format!("{CATALOG_BASE}/{path}"))
         .timeout(TIMEOUT)
         .send()
         .await
@@ -323,11 +407,21 @@ mod tests {
         assert_eq!((legacy.width, legacy.height), (64, 32));
         assert!(decode(&png(100, 40)).is_err());
         assert!(decode(b"nope").is_err());
+        let frames = decode_frames(&png(128, 64 * 32), 32).unwrap();
+        assert_eq!(frames.len(), 32);
+        assert_eq!((frames[31].width, frames[31].height), (128, 64));
+        assert!(
+            decode_frames(&png(128, 64 * 32), 31).is_err(),
+            "frame count must match"
+        );
+        assert!(decode_frames(&png(100, 50 * 4), 4).is_err());
     }
 
     #[test]
     fn catalog_entries_are_checked() {
         assert!(texture_path_ok("textures/astra-violet.png"));
+        assert!(texture_path_ok("textures/nova.anim.png"));
+        assert!(!texture_path_ok("textures/a.b.png"));
         for bad in [
             "textures/../x.png",
             "astra.png",
@@ -345,6 +439,18 @@ mod tests {
             serde_json::from_str(r#"{"id":"astra","name":"Astra","texture":"textures/astra.png"}"#)
                 .unwrap();
         assert!(open.allowed("anyone"));
+        assert!(open.animation.is_none() && open.author.is_empty());
+        // The real catalog format: an animated cape keeps its frames; a broken animation is
+        // dropped, the cape itself stays.
+        let list = parse_catalog(br#"{"version":1,"capes":[
+            {"id":"nova","name":"Nova","texture":"textures/nova.png","author":"Astra Studio","added":"2026-12-11",
+             "animation":{"texture":"textures/nova.anim.png","frames":32,"frame_ms":100}},
+            {"id":"odd","name":"Odd","texture":"textures/odd.png",
+             "animation":{"texture":"../odd.png","frames":32}}]}"#)
+        .unwrap();
+        assert_eq!(list[0].animation.as_ref().unwrap().frames, 32);
+        assert_eq!(list[0].added, "2026-12-11");
+        assert!(list[1].animation.is_none());
     }
 
     #[test]

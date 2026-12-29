@@ -2,7 +2,7 @@
 //!
 //! | Keys                  | Action                         |
 //! |-----------------------|--------------------------------|
-//! | Strg+1 … Strg+6       | open page in sidebar order     |
+//! | Strg+1 … Strg+7       | open page in sidebar order     |
 //! | Strg+Tab / +Umschalt  | next / previous page           |
 //! | ← / →                 | turn the skin (on Start)       |
 //! | Esc                   | close menu or message          |
@@ -24,12 +24,13 @@ pub enum Shortcut {
 }
 
 /// All pages in sidebar order (top entries, then Settings at the bottom).
-pub const PAGES: [Route; 6] = [
+pub const PAGES: [Route; 7] = [
     Route::Start,
     Route::Profile,
     Route::Mods,
     Route::Skins,
     Route::Capes,
+    Route::Clips,
     Route::Settings,
 ];
 
@@ -78,7 +79,7 @@ mod tests {
             let key = ch(&(i + 1).to_string());
             assert_eq!(shortcut(&key, Modifiers::CTRL), Some(Shortcut::Go(route)));
         }
-        assert_eq!(shortcut(&ch("7"), Modifiers::CTRL), None);
+        assert_eq!(shortcut(&ch("8"), Modifiers::CTRL), None);
         assert_eq!(shortcut(&ch("0"), Modifiers::CTRL), None);
         assert_eq!(
             shortcut(&ch("1"), Modifiers::empty()),
@@ -114,6 +115,6 @@ mod tests {
 
     #[test]
     fn pages_match_the_sidebar() {
-        assert_eq!(&PAGES[..5], &Route::MAIN);
+        assert_eq!(&PAGES[..6], &Route::MAIN);
     }
 }

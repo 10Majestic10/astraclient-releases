@@ -26,6 +26,8 @@ aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sy
 base64 = "0.22"
 # Already in the tree via iced; decodes skin PNGs.
 png = "0.17"
+# Instant replay of the game window (Clips page).
+astra-clips = { path = "../astra-clips" }
 
 [target.'cfg(windows)'.dependencies]
 # DPAPI (CryptProtectData) for the stored refresh token. Same version winit uses.

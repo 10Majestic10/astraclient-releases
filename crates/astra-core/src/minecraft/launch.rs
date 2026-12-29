@@ -32,6 +32,19 @@ pub async fn run(
     report: &(dyn Fn(Progress) + Send + Sync),
 ) -> Result<u64> {
     let shared = paths.shared_dir();
+    // Older Astra defaults that cost FPS are undone before the arguments are built.
+    let retired = crate::astra_mods::retire_old_defaults(instance);
+    let instance = match &retired {
+        Ok(fresh) => fresh,
+        Err(e) => {
+            tracing::warn!("could not update old defaults: {e}");
+            instance
+        }
+    };
+    let settings = crate::config::Config::load(&paths.config_file());
+    if let Err(e) = crate::astra_mods::sync_foreign_capes(instance, settings.foreign_capes) {
+        tracing::warn!("could not apply the cape services switch: {e}");
+    }
     let cfg = &instance.config;
     report(Progress::new(Stage::Game));
     let vanilla = meta::resolve(&shared, &cfg.minecraft).await?;
@@ -208,6 +221,20 @@ pub async fn run(
         .clone()
         .ok_or_else(|| Error::NotFound(format!("main class for {id}")))?;
     let mut args = vec![format!("-Xmx{}M", cfg.memory_mb.max(512))];
+    // Astra Clips: the game learns where to hear about saved clips (Astra Visuals shows them).
+    #[cfg(windows)]
+    let clips_notifier = settings
+        .clips
+        .enabled
+        .then(astra_clips::notify::Notifier::start)
+        .and_then(|n| {
+            n.map_err(|e| tracing::warn!("clips: no in-game notices: {e}"))
+                .ok()
+        });
+    #[cfg(windows)]
+    if let Some(n) = &clips_notifier {
+        args.push(format!("-Dastra.clips.port={}", n.port()));
+    }
     args.extend(log_config);
     args.extend(cfg.jvm_args.split_whitespace().map(str::to_owned));
     args.extend(jvm.iter().map(|a| meta::substitute(a, &values)));
@@ -241,7 +268,28 @@ pub async fn run(
     let started = Instant::now();
     let mut child = cmd.spawn()?;
     report(Progress::new(Stage::Running));
-    let status = child.wait().await?;
+    // Other Astra players see the Astra badge at this name while the game runs.
+    let presence = (!settings.hide_presence)
+        .then(|| crate::presence::Presence::start(account.token.clone(), account.uuid.clone()));
+    #[cfg(windows)]
+    let clips = clips_notifier.zip(child.id()).map(|(notifier, pid)| {
+        let source = astra_clips::recorder::Source {
+            instance: cfg.name.clone(),
+            minecraft: cfg.minecraft.clone(),
+            loader: cfg.loader.label().into(),
+        };
+        astra_clips::recorder::Recorder::start(
+            pid,
+            settings.clips.clone(),
+            source,
+            clip_notice(notifier, settings.clips.hotkey),
+        )
+    });
+    let status = child.wait().await;
+    drop(presence);
+    #[cfg(windows)]
+    drop(clips);
+    let status = status?;
     let played = started.elapsed().as_secs();
     tracing::info!("{} exited with {status} after {played} s", cfg.name);
 
@@ -260,6 +308,30 @@ pub async fn run(
         });
     }
     Ok(played)
+}
+
+/// Passes clip events to the game; without Astra Visuals in the game a system sound confirms.
+#[cfg(windows)]
+fn clip_notice(
+    notifier: astra_clips::notify::Notifier,
+    hotkey: astra_clips::Hotkey,
+) -> impl Fn(astra_clips::recorder::Event) + Send + Sync + 'static {
+    use astra_clips::recorder::Event;
+    move |event| {
+        let line = match &event {
+            Event::Ready { seconds, .. } => format!("ready\t{seconds}\t{hotkey}"),
+            Event::Saving => "saving".into(),
+            Event::Saved { seconds, .. } => {
+                let [.., h, m, _] = astra_clips::win::local_time();
+                format!("saved\t{seconds}\t{h:02}:{m:02}")
+            }
+            Event::Failed(why) => format!("failed\t{why}"),
+        };
+        let shown = notifier.send(&line);
+        if !shown && matches!(event, Event::Saved { .. } | Event::Failed(_)) {
+            astra_clips::win::beep();
+        }
+    }
 }
 
 /// The path as the file system really stores it. Fabric compares classpath entries with the
@@ -549,5 +621,68 @@ mod bench {
                 .join(" ")
         );
         assert!(!out.is_empty(), "no benchmark result");
+    }
+
+    /// Frame times of a copy of a real instance (mods, config, options, one world), for A/B runs
+    /// of JVM flags and mods. The original instance is never touched:
+    /// `ASTRA_BENCH_NAME=a ASTRA_BENCH_FROM=<instance dir> ASTRA_BENCH_WORLD_NAME="New World"
+    ///  [ASTRA_BENCH_JVM="-XX:+UseZGC"] [ASTRA_BENCH_REMOVE=cape-provider,astra-capes]
+    ///  cargo test --release -p astra-core fps_benchmark_instance -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "launches Minecraft; run manually"]
+    async fn fps_benchmark_instance() {
+        let env = |k: &str| std::env::var(k).unwrap_or_default();
+        let paths = crate::Paths::from_env().unwrap();
+        let from = crate::instance::load(Path::new(&env("ASTRA_BENCH_FROM"))).unwrap();
+        let world = env("ASTRA_BENCH_WORLD_NAME");
+        let dir = crate::tests::temp_dir(&format!("bench_inst_{}", env("ASTRA_BENCH_NAME")));
+        let mut cfg = from.config.clone();
+        cfg.name = "Bench".into();
+        cfg.jvm_args = format!("-Dastra.benchmark.seconds=45 {}", env("ASTRA_BENCH_JVM"));
+        // Game arguments are split at spaces: the copy gets a name without any.
+        cfg.game_args = "--quickPlaySingleplayer AstraBench".into();
+        cfg.window_width = Some(1280);
+        cfg.window_height = Some(720);
+        cfg.fullscreen = false;
+        let inst = crate::instance::create(&dir, cfg).unwrap();
+        let (src, game) = (from.game_dir(), inst.game_dir());
+        for sub in ["mods", "config", "resourcepacks", "shaderpacks"] {
+            if src.join(sub).is_dir() {
+                copy_dir(&src.join(sub), &game.join(sub));
+            }
+        }
+        std::fs::copy(src.join("options.txt"), game.join("options.txt")).unwrap();
+        copy_dir(
+            &src.join("saves").join(&world),
+            &game.join("saves/AstraBench"),
+        );
+        for prefix in env("ASTRA_BENCH_REMOVE")
+            .split(',')
+            .filter(|p| !p.is_empty())
+        {
+            for e in std::fs::read_dir(game.join("mods")).unwrap().flatten() {
+                if e.file_name().to_string_lossy().starts_with(prefix) {
+                    std::fs::remove_file(e.path()).unwrap();
+                }
+            }
+        }
+        let account = Account {
+            name: "Bench".into(),
+            uuid: "00000000000000000000000000000000".into(),
+            token: "0".into(),
+        };
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(600),
+            run(&paths, &inst, &account, &|_| {}),
+        )
+        .await;
+        println!("run: {result:?}");
+        let out = std::fs::read_to_string(game.join("astra-benchmark.json")).unwrap_or_default();
+        println!("RESULT {} {}", env("ASTRA_BENCH_NAME"), out.trim());
+        assert!(
+            !out.is_empty(),
+            "no benchmark result (see {})",
+            game.join("logs").display()
+        );
     }
 }

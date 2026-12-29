@@ -195,7 +195,7 @@ pub async fn player_certificate(token: &str) -> Result<Certificate, AuthError> {
 }
 
 /// The DER bytes inside a PEM block.
-fn pem_der(pem: &str) -> Option<Vec<u8>> {
+pub(crate) fn pem_der(pem: &str) -> Option<Vec<u8>> {
     use base64::Engine;
     let body: String = pem
         .lines()
@@ -217,6 +217,17 @@ pub fn iso_millis(iso: &str) -> Option<i64> {
     let ms: i64 = format!("{:0<3}", frac.get(..3.min(frac.len()))?)
         .parse()
         .ok()?;
+    // Out-of-range fields would overflow below (found by fuzzing).
+    let ok = (0..=9999).contains(&y)
+        && (1..=12).contains(&m)
+        && (1..=31).contains(&day)
+        && (0..=23).contains(&h)
+        && (0..=59).contains(&mi)
+        && (0..=60).contains(&s)
+        && frac.bytes().all(|b| b.is_ascii_digit());
+    if !ok {
+        return None;
+    }
     // Days from civil (Howard Hinnant's algorithm).
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
@@ -301,6 +312,8 @@ mod tests {
         );
         assert_eq!(iso_millis("2000-03-01T00:00:00.5Z"), Some(951_868_800_500));
         assert_eq!(iso_millis("garbage"), None);
+        assert_eq!(iso_millis("99999999999999-01-01T00:00:00Z"), None);
+        assert_eq!(iso_millis("2026-13-01T00:00:00Z"), None);
     }
 
     #[test]

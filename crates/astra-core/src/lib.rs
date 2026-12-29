@@ -13,11 +13,16 @@ pub mod minecraft;
 pub mod modrinth;
 pub mod news;
 pub mod paths;
+pub mod presence;
 pub mod skin;
 pub mod skins;
 
+pub use astra_clips as clips;
 pub use config::Config;
 pub use paths::Paths;
+
+#[cfg(test)]
+mod fuzz;
 
 #[cfg(test)]
 pub(crate) mod tests {

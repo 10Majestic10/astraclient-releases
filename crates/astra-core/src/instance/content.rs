@@ -163,7 +163,7 @@ fn scan_dir(dir: &Path, kind: Kind, world: Option<&str>) -> Vec<Item> {
         .collect()
 }
 
-fn read_item(path: &Path, kind: Kind, world: Option<&str>) -> Option<Item> {
+pub(crate) fn read_item(path: &Path, kind: Kind, world: Option<&str>) -> Option<Item> {
     let file_name = path.file_name()?.to_string_lossy().into_owned();
     let enabled = !file_name.ends_with(DISABLED);
     let base = file_name.trim_end_matches(DISABLED);

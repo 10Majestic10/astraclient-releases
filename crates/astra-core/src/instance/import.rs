@@ -403,7 +403,7 @@ async fn fill(
 }
 
 /// Extracts everything below each prefix into `target`, later prefixes overwriting earlier ones.
-fn unpack(archive: &Path, prefixes: &[String], target: &Path) -> Result<(), String> {
+pub(crate) fn unpack(archive: &Path, prefixes: &[String], target: &Path) -> Result<(), String> {
     let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
     let mut written = 0u64;

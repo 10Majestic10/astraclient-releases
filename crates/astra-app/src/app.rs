@@ -88,6 +88,7 @@ pub struct App {
     mods: crate::mods::State,
     skins: crate::skins::State,
     capes: crate::capes::State,
+    clips: crate::clips::State,
     /// Signed-in player (also when offline with a saved sign-in); used by Skins and Capes.
     profile: Option<Profile>,
     /// Loaded post images by post id.
@@ -115,6 +116,7 @@ pub enum Message {
     Mods(crate::mods::Message),
     Skins(crate::skins::Message),
     Capes(crate::capes::Message),
+    Clips(crate::clips::Message),
     NewsLoaded(Result<Option<Vec<crate::model::NewsItem>>, String>),
     NewsImage(String, Option<Vec<u8>>),
     NewsRefresh,
@@ -155,7 +157,13 @@ impl App {
         let animations = platform::system_animations_enabled();
         let mods = crate::mods::State::new(&paths);
         let skins = crate::skins::State::new(paths.root.clone());
-        let capes = crate::capes::State::new(&paths);
+        let capes = crate::capes::State::new(
+            &paths,
+            config.foreign_capes,
+            config.favorite_capes.clone(),
+            !config.hide_presence,
+        );
+        let clips = crate::clips::State::new(&paths, config.clips.clone());
         let mut app = Self {
             route,
             config,
@@ -178,6 +186,7 @@ impl App {
             mods,
             skins,
             capes,
+            clips,
             profile: None,
             news_images: view::news::Images::new(),
             news_open: None,
@@ -215,6 +224,9 @@ impl App {
             }
             if app.route == Route::Capes {
                 tasks.push(app.capes.enter(None).map(Message::Capes));
+            }
+            if app.route == Route::Clips {
+                tasks.push(app.clips.enter().map(Message::Clips));
             }
             // Cached news show at once; the download only replaces them when something changed.
             app.model.news = match astra_core::news::cached(&app.paths.cache_dir()) {
@@ -336,6 +348,7 @@ impl App {
                     self.news_open = None;
                 } else if (self.route == Route::Mods && self.mods.escape())
                     || (self.route == Route::Skins && self.skins.escape())
+                    || (self.route == Route::Clips && self.clips.escape())
                 {
                     // A page-level overlay was closed.
                 } else if self.instances.has_overlay()
@@ -415,6 +428,7 @@ impl App {
                                 .capes
                                 .enter(self.profile.as_ref().map(|p| p.id.as_str()))
                                 .map(Message::Capes),
+                            Route::Clips => self.clips.enter().map(Message::Clips),
                             _ => Task::none(),
                         };
                     }
@@ -505,6 +519,20 @@ impl App {
                     }
                 };
             }
+            Message::Clips(m) => {
+                let (task, outcome) = self.clips.update(m);
+                let task = task.map(Message::Clips);
+                return match outcome {
+                    crate::clips::Outcome::None => task,
+                    crate::clips::Outcome::Settings(settings) => {
+                        self.config.clips = settings;
+                        Task::batch([task, self.save_config()])
+                    }
+                    crate::clips::Outcome::Notice(title, body) => {
+                        Task::batch([task, self.show_toast(Icon::Check, color::OK, title, body)])
+                    }
+                };
+            }
             Message::Capes(m) => {
                 let uuid = self.profile.as_ref().map(|p| p.id.clone());
                 let (task, outcome) = self.capes.update(m, uuid.as_deref());
@@ -519,6 +547,18 @@ impl App {
                     }
                     crate::capes::Outcome::Notice(title, body) => {
                         Task::batch([task, self.show_toast(Icon::Check, color::OK, title, body)])
+                    }
+                    crate::capes::Outcome::Foreign(on) => {
+                        self.config.foreign_capes = on;
+                        Task::batch([task, self.save_config()])
+                    }
+                    crate::capes::Outcome::Favorites(list) => {
+                        self.config.favorite_capes = list;
+                        Task::batch([task, self.save_config()])
+                    }
+                    crate::capes::Outcome::Presence(on) => {
+                        self.config.hide_presence = !on;
+                        Task::batch([task, self.save_config()])
                     }
                 };
             }
@@ -744,6 +784,17 @@ impl App {
             .is_some_and(|t| self.now.duration_since(t.shown) < motion::SLOW)
     }
 
+    /// Saves the launcher settings in the background (a failure is only logged).
+    fn save_config(&self) -> Task<Message> {
+        let (config, path) = (self.config.clone(), self.paths.config_file());
+        Task::future(async move {
+            if let Err(e) = config.save(&path) {
+                tracing::warn!("could not save config: {e}");
+            }
+        })
+        .discard()
+    }
+
     /// Frames are only requested while something moves, so an idle window costs 0 % CPU.
     fn is_animating(&self) -> bool {
         self.animations
@@ -759,8 +810,14 @@ impl App {
             window::close_requests().map(|_| Message::CloseRequested),
             keyboard::listen().map(Message::Key),
         ];
+        if self.live && self.route == Route::Clips {
+            subs.push(self.clips.subscription().map(Message::Clips));
+        }
         if self.is_animating() {
             subs.push(window::frames().map(Message::Frame));
+        } else if self.animations && self.route == Route::Capes && self.capes.animating() {
+            // Animated capes change every 100 ms: a slow tick instead of every display frame.
+            subs.push(iced::time::every(Duration::from_millis(100)).map(Message::Frame));
         }
         Subscription::batch(subs)
     }
@@ -812,11 +869,16 @@ impl App {
                         &self.skin,
                         self.profile.as_ref().map(|p| p.id.as_str()),
                         pulse,
+                        self.animations
+                            .then(|| self.now.duration_since(self.started)),
                     )
                     .map(Message::Capes),
             )
             .width(Fill)
             .height(Fill),
+            Route::Clips => container(self.clips.view(pulse).map(Message::Clips))
+                .width(Fill)
+                .height(Fill),
             other => container(view::coming_soon(other)).center(Fill),
         };
         let page = float(page).translate(move |_, _| Vector::new(0.0, 6.0 * (1.0 - enter)));
@@ -874,6 +936,11 @@ impl App {
             && let Some(overlay) = self.mods.overlay()
         {
             layers = layers.push(overlay.map(Message::Mods));
+        }
+        if self.route == Route::Clips
+            && let Some(overlay) = self.clips.overlay()
+        {
+            layers = layers.push(overlay.map(Message::Clips));
         }
         if let (Some((id, body)), News::Items(items)) = (&self.news_open, &self.model.news)
             && let Some(n) = items.iter().find(|n| &n.id == id)

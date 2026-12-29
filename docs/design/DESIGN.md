@@ -70,7 +70,7 @@ Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewäh
 │ ⚑ Capes  │              ░░░░░░░░ Schatten           │ └──────────────┘ │
 │          │            [   ▶  Spielen   ]            │ ▣ Titel · Datum  │
 │ ─────    │            Survival · Fabric 1.21.4      │ ▣ Titel · Datum  │
-│ ✦ 0.10.0 │                                         │                  │
+│ ✦ 0.10.1 │                                         │                  │
 │ ⚙ Einst. │                                         │                  │
 └──────────┴─────────────────────────────────────────┴──────────────────┘
   240                       flexibel                         360
@@ -89,7 +89,7 @@ Die Topbar ist global und zeigt nur Aktivität + Account. Start zeigt die gewäh
 └──────────┴────────────────────────────────────────────────────────────┘
 ```
 
-- **Sidebar 240** – solide Fläche, Logo-Zeile auf Topbar-Höhe, Navigation (40 px Zeilen, Icon 18 + Label) in der Reihenfolge Start · Profile · Mods · Skins · Capes, unten Version (Vorabversion) und Einstellungen.
+- **Sidebar 240** – solide Fläche, Logo-Zeile auf Topbar-Höhe, Navigation (40 px Zeilen, Icon 18 + Label) in der Reihenfolge Start · Profile · Mods · Skins · Capes · Clips, unten die Version („Vollversion 1.3.0“) und Einstellungen.
 - **Topbar 64** – transparent über der Bühne, rechtsbündig: Aktivitäts-Pille (nur bei Downloads), Account-Chip (Avatar, Name, Status, Menü). Keine Instanzen.
 - **Bühne (Start)** – generierter Hintergrund (weiches Licht + Sternenstaub). Skin bei ~45 % Höhe, Nametag in Pixel-Schrift, Bodenschatten. Darunter **Spielen** (52 px), darunter die gewählte Instanz.
 - **News 360 (nur Start)** – Glas-Panel, Kopf „Neuigkeiten“. Eine Feature-Karte, danach kompakte Karten. Dünne Scrollbar.
@@ -183,7 +183,7 @@ Bewusst **nicht**: Glow-Rahmen, Partikel, animierter Hintergrund, Server-Banner,
 | Spielen | – | Button zeigt Fortschritt „Wird vorbereitet … 42 %“ | Inline-Fehler unter dem Button mit Ursache + Lösung; ist die Lösung „neu anmelden“, **wird der Button selbst zu „Erneut anmelden“** (eine Hauptaktion) |
 
 ### Astra Mods und Updates (ab 0.7.1)
-- **Erstellen/Import:** Frage „Möchtest du wichtige Astra Mods hinzufügen?“ als Ja/Nein-Segment (Ja vorausgewählt), darunter je Mod eine ruhige Zeile mit Status („Wird hinzugefügt“, „Benötigt Fabric oder Quilt“). Angekündigte Mods (Astra Visuals) stehen gedämpft mit Tag „Kommt bald“ – kein eigenes Popup.
+- **Erstellen/Import:** Frage „Möchtest du wichtige Astra Mods hinzufügen?“ als Ja/Nein-Segment (Ja vorausgewählt), darunter je Mod eine ruhige Zeile mit Status („Wird hinzugefügt“, „Benötigt Fabric oder Quilt“). Seit 1.1.0 gibt es keine angekündigten Mods mehr (Astra Visuals ist da).
 - **Mod-Updates:** in der Mod-Zeile eine kleine getönte Pille (Pfeil-nach-oben + neue Versionsnummer, Tooltip „Auf … aktualisieren“); während des Updates Ring + „Wird aktualisiert …“. Über der Liste ein Hinweis „Für N Mods gibt es Updates“ mit „Alle aktualisieren“. Fehler als Toast, die alte Datei bleibt erhalten.
 - **Abhängigkeiten:** schon installierte, passende Abhängigkeiten werden nicht erfragt; in der Bestätigung erscheinen sie als „Bereits installiert“ (Haken). Passt eine installierte nicht, steht der Grund in einer Warnkarte mit „Ersetzen und installieren“ / „Ohne Ersetzen“.
 
@@ -243,7 +243,7 @@ Alles ist ohne Maus bedienbar (UI/UX Pro Max „Keyboard Navigation“, WCAG „
 
 | Tasten | Wirkung |
 |---|---|
-| Strg+1 … Strg+6 | Seite in Sidebar-Reihenfolge öffnen (Start … Einstellungen) |
+| Strg+1 … Strg+7 | Seite in Sidebar-Reihenfolge öffnen (Start … Einstellungen) |
 | Strg+Tab / Strg+Umschalt+Tab | nächste / vorige Seite (mit Umlauf) |
 | ← / → | Skin auf Start um 30° drehen (Alternative zum Ziehen) |
 | Esc | Menü oder Meldung schließen |
@@ -261,3 +261,10 @@ iced/wgpu mischt Transparenz im **linearen** Farbraum, Browser in sRGB. CSS-Alph
 Neu nötige Abhängigkeiten: nur iced-Features `svg`, `image`, `advanced` (Animation) + `windows`-Crate (DWM, wird für DPAPI in Phase 7 ohnehin gebraucht).
 Assets: Logo-SVG (selbst gezeichnet), ~12 Lucide-Icons, 1 Hintergrundbild, Monocraft-Schrift (Phase 5).
 Weggelassen: rahmenloses Fenster, eigene Blur-Shader, Partikel, Theme-Umschalter (es gibt nur Dunkel), Seitenübergänge zwischen allen Unterseiten (nur Crossfade).
+
+### Astra Visuals im Spiel (ab 1.1.0)
+- Gleiche Tokens wie der Launcher (`gui/Palette.java`): Base `#0B0814`, Sidebar `#0F0B1C`, Surface `#1D1733`, Akzent `#A78BFA`, Primär `#7C3AED`/`#6D28D9`, Text `#F3F0FF`/`#B3A9D4`/`#8F85B3`. Kein Glow, kein Neon, keine Verläufe auf Flächen.
+- Aufbau: Sidebar mit 9×9-Pixel-Icon je Kategorie (nur solche mit echten Modulen, Zähler „aktiv/gesamt“) + „Allgemein“; rechts Kopf mit Titel, Untertitel, Suche (einfach tippen, Lupen-Icon) und „x von y aktiv“; darunter Filter-Chips „Alle / Aktiv / Aus“ und Modul-Karten (Radius 4 wie im Launcher) mit Schalter und Pfeil, aufklappbar für Regler, Auswahl-Chips und Farbfelder (9 geprüfte Farben statt freiem Picker). Leere Suche/Filter zeigt Grund und Vorschläge statt einer leeren Liste. Keine Emojis als Icons.
+- 3D-Skins-Galerie (Button „Galerie“ an der Modul-Karte): links große Live-Vorschau der eigenen Figur (folgt der Maus), rechts Karten je Figur mit Farbpunkt ihres Leucht-Details und „Getragen“-Badge; „Anlegen“ (primär), „Ohne 3D-Skin“, Esc verwirft. Pfeiltasten + Enter bedienen sie ohne Maus. Karten werden bei wenig Platz kompakt (nur Name).
+- Im Spiel nur leicht abgedunkelt, Spiel läuft weiter: Änderungen sind sofort in der Welt sichtbar. Animationen (Öffnen 200 ms, Schalter) abschaltbar unter „Allgemein“.
+- HUD-Elemente: kleine Pillen (Surface 75 %, 1-px-Rand), Label in Akzentfarbe. Im HUD-Editor rasten Kanten an Rand, Mitte und anderen Elementen ein; Mausrad ändert die Größe.

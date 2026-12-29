@@ -90,6 +90,16 @@ async fn fetch_once(d: &Download) -> Result<()> {
 }
 
 /// Small JSON documents (metadata), with the client's normal timeout.
+pub async fn text(url: &str) -> Result<String> {
+    Ok(crate::http::client()
+        .get(url)
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?)
+}
+
 pub async fn json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T> {
     Ok(crate::http::client()
         .get(url)

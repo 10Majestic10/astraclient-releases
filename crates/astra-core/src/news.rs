@@ -43,7 +43,7 @@ pub fn cached(cache_dir: &Path) -> Option<Vec<Item>> {
     parse(&bytes).ok().map(|items| visible(items, &now_iso()))
 }
 
-fn parse(bytes: &[u8]) -> Result<Vec<Item>, String> {
+pub(crate) fn parse(bytes: &[u8]) -> Result<Vec<Item>, String> {
     if bytes.len() > MAX_FEED_BYTES {
         return Err("news.json too large".into());
     }

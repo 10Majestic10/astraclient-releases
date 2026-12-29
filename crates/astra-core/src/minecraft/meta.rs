@@ -369,9 +369,11 @@ pub fn libraries(v: &VersionJson, libraries_dir: &Path) -> Vec<LibFile> {
 
 /// `dir` + a `/`-separated relative path, with native separators: tools that compare classpath
 /// entries by text (Fabric's system-library detection) must see the same spelling as the JVM.
+/// Parts that could leave `dir` (`..`, drive letters, backslashes) are dropped: version JSON
+/// comes from the network and from loader installers.
 fn under(dir: &Path, rel: &str) -> PathBuf {
     rel.split('/')
-        .filter(|p| !p.is_empty())
+        .filter(|p| !p.is_empty() && *p != "." && *p != ".." && !p.contains(['\\', ':']))
         .fold(dir.to_owned(), |p, c| p.join(c))
 }
 
@@ -523,6 +525,16 @@ pub fn at_least(version: &str, min: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn library_paths_never_leave_the_libraries_folder() {
+        let dir = Path::new("C:/libs");
+        assert_eq!(under(dir, "org/../../x.jar"), dir.join("org").join("x.jar"));
+        assert_eq!(
+            under(dir, r"a/..\..\b/C:/c.jar"),
+            dir.join("a").join("c.jar")
+        );
+    }
 
     fn json(s: &str) -> VersionJson {
         serde_json::from_str(s).unwrap()

@@ -51,6 +51,10 @@ icons! {
     Update => "circle-arrow-up",
     External => "external-link",
     Lock => "lock",
+    Star => "star",
+    StarFilled => "star-filled",
+    Film => "film",
+    Pencil => "pencil",
 }
 
 pub fn icon<'a>(icon: Icon, size: f32, color: Color) -> Svg<'a, Theme> {

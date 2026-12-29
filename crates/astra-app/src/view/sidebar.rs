@@ -24,15 +24,10 @@ pub fn view<'a>(active: Route, enter: f32) -> Element<'a, Message> {
         row![
             // Brand mark, not a status icon: there is no update check, so nothing to report.
             logo(14.0),
-            column![
-                text(format!("Version {}", env!("CARGO_PKG_VERSION")))
-                    .size(size::SMALL)
-                    .font(theme::FONT_MEDIUM)
-                    .color(color::TEXT_SECONDARY),
-                text("Vorabversion")
-                    .size(size::CAPTION)
-                    .color(color::TEXT_MUTED),
-            ],
+            text(format!("Vollversion {}", env!("CARGO_PKG_VERSION")))
+                .size(size::SMALL)
+                .font(theme::FONT_MEDIUM)
+                .color(color::TEXT_SECONDARY),
         ]
         .spacing(10)
         .align_y(Center),
@@ -110,6 +105,7 @@ pub fn route_icon(route: Route) -> Icon {
         Route::Mods => Icon::Package,
         Route::Skins => Icon::Shirt,
         Route::Capes => Icon::Flag,
+        Route::Clips => Icon::Film,
         Route::Settings => Icon::Settings,
     }
 }

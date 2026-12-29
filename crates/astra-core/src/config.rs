@@ -10,6 +10,16 @@ pub struct Config {
     pub window: WindowConfig,
     /// Instance the Start page plays (last opened or played on Profile).
     pub last_instance: Option<String>,
+    /// Capes page switch: Cape Provider also shows capes of OptiFine, MinecraftCapes, LabyMod
+    /// and Cosmetica (applied to the instance when it starts).
+    pub foreign_capes: bool,
+    /// Capes the player marked with the star on the Capes page.
+    pub favorite_capes: Vec<String>,
+    /// Capes page switch turned off: other Astra players do not see the Astra badge at this
+    /// player's name (no presence is announced while the game runs).
+    pub hide_presence: bool,
+    /// Astra Clips (instant replay); off until the player switches it on.
+    pub clips: astra_clips::ClipSettings,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -98,6 +108,15 @@ mod tests {
                 height: 900.0,
             },
             last_instance: Some("survival".into()),
+            foreign_capes: true,
+            favorite_capes: vec!["galaxie".into()],
+            hide_presence: true,
+            clips: astra_clips::ClipSettings {
+                enabled: true,
+                seconds: 45,
+                folder: Some("D:/Clips".into()),
+                ..Default::default()
+            },
         };
         c.save(&path).unwrap();
         assert_eq!(Config::load(&path), c);

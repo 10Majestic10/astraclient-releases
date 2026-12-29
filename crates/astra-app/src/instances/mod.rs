@@ -263,6 +263,14 @@ impl State {
                         effects.push(Effect::Notice("Einstellungen gespeichert", String::new()));
                         Task::batch([task, Self::reload(paths)])
                     }
+                    Some(settings::Done::AstraAdded(name)) => {
+                        effects.push(Effect::Notice(
+                            "Astra Mod hinzugefügt",
+                            format!("{name} ist ab dem nächsten Start aktiv."),
+                        ));
+                        let refresh = self.open.as_mut().map(|d| d.refresh().map(Message::Detail));
+                        Task::batch([task, Self::reload(paths)].into_iter().chain(refresh))
+                    }
                     Some(settings::Done::Deleted) => {
                         self.settings = None;
                         self.open = None;

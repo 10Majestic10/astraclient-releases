@@ -644,7 +644,7 @@ async fn with_astra_mods(inst: instance::Instance) -> Result<instance::Instance,
 }
 
 /// "Möchtest du wichtige Astra Mods hinzufügen?" with what that means for this instance,
-/// plus the announced mods. Shared by "Eigenes Profil" and "Aus Datei".
+/// Shared by "Eigenes Profil" and "Aus Datei".
 fn astra_section<'a>(on: bool, cfg: &InstanceConfig) -> Element<'a, Message> {
     let mut list = column![].spacing(space::MD);
     for m in astra_mods::ALL {
@@ -673,27 +673,6 @@ fn astra_section<'a>(on: bool, cfg: &InstanceConfig) -> Element<'a, Message> {
                 .spacing(2)
                 .width(Fill),
                 status,
-            ]
-            .spacing(space::MD)
-            .align_y(Center),
-        );
-    }
-    for (name, summary) in astra_mods::COMING_SOON {
-        list = list.push(
-            row![
-                container(icon(Icon::Image, 16.0, color::TEXT_MUTED))
-                    .center(32)
-                    .style(theme::icon_tile),
-                column![
-                    text(*name)
-                        .size(size::SMALL)
-                        .font(theme::FONT_SEMIBOLD)
-                        .color(color::TEXT_SECONDARY),
-                    text(*summary).size(size::CAPTION).color(color::TEXT_MUTED),
-                ]
-                .spacing(2)
-                .width(Fill),
-                widget::tag("Kommt bald"),
             ]
             .spacing(space::MD)
             .align_y(Center),

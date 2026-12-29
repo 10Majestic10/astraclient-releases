@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "astra_visuals_test",
+  "version": "1.0.0",
+  "name": "Astra Visuals Test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["net.astraclient.visuals.test.VisualsClientTest", "net.astraclient.visuals.test.ProbeTest", "net.astraclient.visuals.test.FxTest", "net.astraclient.visuals.test.KnifeTest", "net.astraclient.visuals.test.SkinTest", "net.astraclient.visuals.test.GuiTest", "net.astraclient.visuals.test.PresenceTest", "net.astraclient.visuals.test.ClipsTest"]
+  },
+  "depends": {"astra_visuals": "*", "fabric-client-gametest-api-v1": "*"}
+}

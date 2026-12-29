@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.astraclient.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AvatarRendererMixin",
+    "GameRendererMixin",
+    "ItemInHandLayerMixin",
+    "ItemInHandRendererMixin",
+    "ItemModelResolverMixin",
+    "LightTextureMixin",
+    "LivingEntityRendererMixin",
+    "MouseHandlerMixin",
+    "PlayerTabOverlayMixin",
+    "PlayerCapeModelMixin",
+    "compat.CustomCrosshairModMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
