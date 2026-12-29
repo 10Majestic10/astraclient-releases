@@ -11,7 +11,7 @@ jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # rustup reads rust-toolchain.toml and installs the pinned version + rustfmt/clippy.
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
@@ -23,5 +23,7 @@ jobs:
     # cargo-deny-action runs in a Linux container; licenses/advisories don't depend on the OS.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          rust-version: '1.100.0'
