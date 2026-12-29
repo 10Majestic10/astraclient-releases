@@ -2,6 +2,15 @@
   "version": 1,
   "items": [
     {
+      "id": "astraopensource",
+      "title": "Astra Client 1.2.1 – Bug Fixes & Open Source",
+      "tag": "Release 1.2.1",
+      "publish_at": "2026-12-29T15:00:00.000Z",
+      "image": null,
+      "excerpt": "Heute machen wir einen wichtigen Schritt für die Zukunft von Astra. Astra Client ist ab sofort Open Source!",
+      "body": "# Astra Client 1.2.1 ist da ✦\n\nHeute machen wir einen wichtigen Schritt für die Zukunft von Astra. **Astra Client ist ab sofort Open Source!**\n\nNeben zahlreichen Fehlerbehebungen und Verbesserungen machen wir den Quellcode unseres Launchers öffentlich zugänglich. Damit möchten wir für mehr Transparenz sorgen und euch die Möglichkeit geben, selbst an der Zukunft von Astra mitzuwirken.\n\n## Was erwartet dich?\n\n- Astra Client ist jetzt Open Source\n- Öffentlich einsehbarer Quellcode auf GitHub\n- Verschiedene Fehlerbehebungen\n- Verbesserte Stabilität und Zuverlässigkeit\n- Aktualisierte Abhängigkeiten\n- Verbesserte automatische Sicherheitsprüfungen\n- Mehr Transparenz für die gesamte Community\n\n## Warum Open Source?\n\nVertrauen ist uns besonders wichtig. Gerade bei einem Minecraft Client, bei dem du dich mit deinem Microsoft-Konto anmeldest, solltest du selbst nachvollziehen können, was im Hintergrund passiert.\n\nDeshalb haben wir uns dazu entschieden, den Quellcode von Astra Client öffentlich zugänglich zu machen.\n\nJeder kann sich den Code ansehen, überprüfen und selbst nachvollziehen, wie Astra funktioniert, welche Daten verarbeitet werden und wie die Anmeldung abläuft.\n\n## Entwickle deinen eigenen Client\n\nDu möchtest deinen eigenen Minecraft Client entwickeln? Dann kannst du Astra als Grundlage für dein eigenes Projekt verwenden.\n\n- Erkunde den Aufbau des Launchers\n- Lerne aus unserem Quellcode\n- Entwickle eigene Funktionen und Erweiterungen\n- Passe Astra an deine persönlichen Vorstellungen an\n- Nutze den Launcher-Code unter den jeweiligen Lizenzbedingungen für deinen eigenen Client\n- Unterstütze die Weiterentwicklung von Astra\n\nWir freuen uns darauf zu sehen, welche kreativen Projekte aus der Community entstehen werden.\n\n## Gemeinsam die Zukunft von Astra gestalten\n\nMit diesem Update möchten wir die Community noch stärker in die Entwicklung von Astra einbeziehen.\n\nEgal ob du Fehler meldest, Verbesserungsvorschläge einreichst oder selbst zum Quellcode beiträgst – jeder Beitrag hilft dabei, Astra Client noch besser zu machen.\n\nVielen Dank an alle, die Astra nutzen und unser Projekt unterstützen. ❤️\n\n**Astra Client 1.2.1 ist ab sofort verfügbar. ✦**\n\nDen vollständigen Quellcode, Downloads und zukünftige Updates findest du auf [unserer GitHub-Seite](https://github.com/10Majestic10/astraclient-releases)."
+    },
+    {
       "id": "release-1-2-0",
       "title": "Astra Client 1.2.0 – Neue Capes",
       "tag": "Release 1.2.0",
